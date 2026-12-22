@@ -18,4 +18,4 @@ jobs:
       fail-fast: false
       matrix:
         batch: ${{ github.event_name == 'push' && fromJSON('[1,2]') || fromJSON('[1]') }}
-    uses: reinouttebrake/ai-arena-agent-challenge/.github/workflows/pgi-offline.yml@32648d51c50cfcfbd8fd13154ef1e8082846e434
+    uses: reinouttebrake/ai-arena-agent-challenge/.github/workflows/pgi-offline.yml@41740950a10f6c332d138f9a6a68866639ad991d
