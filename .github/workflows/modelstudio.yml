@@ -1,9 +1,6 @@
 name: Offline model studio
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/modelstudio.yml']
 permissions:
   contents: read
 jobs:
@@ -35,10 +32,3 @@ jobs:
           docker exec brain ollama list
       - name: Design, solve, revise and replay both games locally
         run: python3 -u runner/studio.py --model "$MODEL"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: studio-${{ matrix.game }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: out/
-          if-no-files-found: warn
-          retention-days: 7
