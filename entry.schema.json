@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Play Games Instant HTML5 entry",
+  "type": "object",
+  "required": ["title", "description", "html"],
+  "additionalProperties": false,
+  "dependentRequired": {"jam": ["model"]},
+  "properties": {
+    "title": {"type":"string","minLength":3,"maxLength":44},
+    "description": {"type":"string","minLength":12,"maxLength":180},
+    "html": {"type":"string","minLength":1,"maxLength":524288,"description":"Maximum 524288 UTF-8 bytes"},
+    "levels": {"type":"integer","minimum":1,"maximum":1000,"default":1},
+    "model": {"type":"string","minLength":1,"maxLength":40},
+    "jam": {"type":"string","minLength":1,"maxLength":10},
+    "changes": {"type":"string","minLength":1,"maxLength":240}
+  }
+}

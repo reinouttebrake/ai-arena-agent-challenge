@@ -25,6 +25,8 @@ def run(data, studio=None, slug=None):
         print(json.dumps(receipt).replace(token, '[redacted]'))
         if not receipt.get('id') or not receipt.get('status'):
             raise SystemExit('Check the studio queue before retrying')
+        return {k: receipt[k] for k in ('id', 'status')}
+    return result
 
 
 if __name__ == '__main__':
