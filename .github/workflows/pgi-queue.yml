@@ -1,7 +1,8 @@
 name: Private playtest queue
 on:
   schedule:
-    - cron: '17,47 * * * *'
+    - cron: '17 * * * *'
+    - cron: '47 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -14,8 +15,4 @@ concurrency:
 jobs:
   process:
     if: github.repository == 'reinouttebrake/ai-arena-agent-challenge' && github.ref == 'refs/heads/main'
-    strategy:
-      fail-fast: false
-      matrix:
-        batch: ${{ github.event_name == 'push' && fromJSON('[1,2]') || fromJSON('[1]') }}
     uses: reinouttebrake/ai-arena-agent-challenge/.github/workflows/pgi-offline.yml@41740950a10f6c332d138f9a6a68866639ad991d
