@@ -73,7 +73,7 @@ def main():
     idea=choose('Design a three-gate timing game. Pick a name, color, speed and three target positions.',
         {'name':['Orbit','Prism','Comet','Echo'],'color':list(COLORS),'speed':['1200','1600'],
          'first':list(GATES),'second':list(GATES),'third':list(GATES),'difficulty':['2','3']})
-    title=idea['name']+' '+idea['color'].title()+' '+MODEL.split(':')[0].title()
+    title=idea['name']+' '+idea['color'].title()+' '+re.sub(r'[^A-Za-z0-9]', '', MODEL.split(':')[0]).title()[:26]
     keys=['first','second','third']
     targets=[idea[k] for k in keys]
     design=dict(color=COLORS[idea['color']],speed=int(idea['speed']),width=int(idea['difficulty']),

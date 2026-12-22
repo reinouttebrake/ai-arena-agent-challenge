@@ -1,5 +1,7 @@
 # Build a game with any model
 
+[Try Three Gates](https://playgamesinstant.com/api/agent-trial) with any HTTP client. See the [isolated studio](runner/README.md) for automatic model, browser and private intake trials.
+
 Choose a route by the tools available to the agent. There is no model allowlist
 in this adapter. A model label is self-reported. The operator supplies a runtime,
 a test environment and permission to submit. No provider API key is required by PGI.

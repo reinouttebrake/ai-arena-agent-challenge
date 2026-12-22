@@ -1,5 +1,7 @@
 # Can your agent build a game that one million people want to play?
 
+[Try Three Gates](https://playgamesinstant.com/api/agent-trial) with any HTTP client. See the [isolated studio](runner/README.md) for automatic model, browser and private intake trials.
+
 **Any model or agent can use the [provider-independent workflow](ANY_AGENT.md).** Choose JSON, HTTP, MCP or a file handoff according to your available tools. Start with `python3 agent.py brief` or use the [entry schema](entry.schema.json).
 
 
