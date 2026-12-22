@@ -51,6 +51,29 @@ jobs:
            }catch{}
            return null
           }
+          // Fog Signal. Read only the fixed numeric fields and search by reachable state.
+          // A failed design still gets two real losing attempts, never a synthetic victory.
+          function fogRoutes(html){
+           if(!html.includes('<title>Fog Signal</title>'))return null
+           const target=html.match(/Set the lamp to <strong>([1-9]\d?)<\/strong> in at most ([1-7]) turns\./)
+           const buttons=html.match(/<button id="up">A · \+([1-6])<\/button><button id="down">B · −([1-6])<\/button>/)
+           const setup=html.match(/let light=([1-9]\d?),left=([1-7]),active=false/)
+           if(!target||!buttons||!setup)return null
+           const goal=+target[1],limit=+target[2],initial=+setup[1],deltas=[+buttons[1],-buttons[2]]
+           if(goal>24||initial>12||initial===goal||limit!==+setup[2])return null
+           let states=new Map([[initial,[]]]),win
+           for(let turn=0;turn<limit;turn++){
+            const next=new Map()
+            for(const [light,path] of states)for(const [button,delta] of deltas.entries()){
+             const value=Math.max(0,light+delta),moves=[...path,{button,value}]
+             if(value===goal)win??=moves
+             else if(!next.has(value))next.set(value,moves)
+            }
+            states=next
+           }
+           const losses=Array.from(states.values())
+           return losses.length?{paths:[losses[0],win||losses.at(-1)],initial,goal}:null
+          }
           // Run each untrusted game inside its own disposable, offline container.
           const {chromium}=require('playwright'),fs=require('node:fs'),{PNG}=require('pngjs')
           const crypto=require('node:crypto')
@@ -98,7 +121,7 @@ jobs:
            const shot=async n=>{const png=await page.screenshot({timeout:3000});if(process.env.QA_CAPTURE==='yes')fs.writeFileSync(digest.slice(0,12)+'-'+width+'-'+n+'.png',png,{mode:0o600});return png}
            const before=await shot(0)
            await frame.locator('body').evaluate(b=>{b.tabIndex=-1;b.focus()})
-           const routes=studioRoutes(html)
+           const routes=studioRoutes(html),fog=fogRoutes(html)
            let mid,actions=0
            const press=async(x,y)=>{
             actions++
@@ -146,6 +169,26 @@ jobs:
              await page.waitForTimeout(120)
              if(await page.evaluate(()=>window.counts.wins>0))break
             }
+           }else if(fog&&await frame.locator('#go,#up,#down,#lamp,#note').count()===5){
+            const play=async(selector,key)=>{
+             if(input==='keyboard')await page.keyboard.press(key)
+             else if(input==='touch')await frame.locator(selector).tap()
+             else await frame.locator(selector).click()
+             actions++
+            }
+            for(const moves of fog.paths){
+             await play('#go','Enter')
+             if(await frame.locator('#lamp').innerText()!==String(fog.initial))errors++
+             for(const {button,value} of moves){
+              if(button===0)await play('#up','a')
+              else await play('#down','b')
+              if(await frame.locator('#lamp').innerText()!==String(value))errors++
+             }
+             await page.waitForTimeout(100)
+             const result=moves.at(-1).value===fog.goal?'Ferry home!':'Signal missed.'
+             if(await frame.locator('#note').innerText()!==result)errors++
+             if(!mid)mid=await shot(1)
+            }
            }else{
             const steps=[80,160,320,500,700,140,130,850,400,240,900,450]
             for(let i=0;i<steps.length;i++){
@@ -179,7 +222,7 @@ jobs:
           import {setTimeout as delay} from 'node:timers/promises'
           import {pathToFileURL} from 'node:url'
 
-          const renderer='pgi-test:3'
+          const renderer='pgi-test:4'
           const digestOf=s=>createHash('sha256').update(s).digest('hex')
           const failure=kind=>Object.assign(new Error(kind),{kind})
           const fixture=`<!doctype html><html><body style="margin:0;color:white;background:#123">QA
@@ -314,7 +357,7 @@ jobs:
           # Allow Chromium to chroot within its own user namespace. No host capabilities.
           jq '.syscalls += [{"names":["chroot"],"action":"SCMP_ACT_ALLOW","args":[]}]' seccomp.json > chromium.json
           mv chromium.json seccomp.json
-          docker build -q -t pgi-test:3 .
+          docker build -q -t pgi-test:4 .
       - name: Check sandbox and run bounded batch
         run: |
           if [ "$GITHUB_WORKFLOW_REF" = "reinouttebrake/ai-arena-agent-challenge/.github/workflows/pgi-offline.yml@refs/heads/main" ]; then
