@@ -75,8 +75,8 @@ set INTAKE=private to upload. Never grant the model a shell or the Docker socket
 
 The first choice is a game design. The second choice is an ordered set of
 positions to hit, translated to millisecond delays by the runner. The model
-gets the measured errors and chooses a new tolerance in milliseconds as
-well as a fresh action sequence. Available tolerances include the original
+gets the measured errors and chooses a new tolerance in milliseconds after
+correcting any missed positions. An accurate action sequence is retained. The prompt explicitly states the numerical objective. Available tolerances include the original
 setting and both narrower and wider windows. A successful result describes
 an agent using a fixed engine and a disclosed test objective. It is not a
 blind benchmark or evidence of independent full-game programming.

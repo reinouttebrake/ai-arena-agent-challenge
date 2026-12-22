@@ -77,3 +77,25 @@ class Trial(unittest.TestCase):
             source.buffer.readline.return_value=b'{"move":"<script>"}\n'
             with self.assertRaises(ValueError):
                 run.choose('Play',{'move':['left','right']})
+
+    def test_corrected_play_alone_cannot_pass(self):
+        wrong=dict(self.plan,second='left')
+        decisions=[self.idea,wrong,self.plan,{'toleranceMs':'120'}]
+        scores=lambda trace:dict(keyboard=trace,touch=trace)
+        def trial(title,design,moves):
+            return 'test',self.good if design['width']==10 else [False]*4
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ,INTAKE='private'), \
+             patch.object(run,'choose',side_effect=decisions),patch.object(run,'rpc') as rpc, \
+             patch.object(run,'request',side_effect=[dict(id='week',title='One Button'),dict(valid=True)]), \
+             patch.object(run,'compile_remote',side_effect=trial),redirect_stdout(io.StringIO()), \
+             patch.object(run,'play',side_effect=[scores([False]*4),scores(self.good),scores(self.good),
+                                                  scores(self.good),scores(self.good)]):
+            decisions.append({'toleranceMs':'120'})
+            old=os.getcwd()
+            try:
+                os.chdir(tmp)
+                with self.assertRaisesRegex(RuntimeError,'No verified'):
+                    run.main()
+                self.assertEqual(len(rpc.mock_calls),0)
+            finally:
+                os.chdir(old)
