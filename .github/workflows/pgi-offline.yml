@@ -1,0 +1,252 @@
+name: Isolated PGI game tests
+on:
+  workflow_call:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pgi-offline.yml']
+permissions:
+  id-token: write
+jobs:
+  test:
+    if: github.repository == 'reinouttebrake/ai-arena-agent-challenge' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    env:
+      PGI_SECCOMP: playwright
+    steps:
+      - name: Assemble offline renderer without checking out repository code
+        run: |
+          cat > Dockerfile <<'PGI_EOF'
+          FROM node:24-bookworm
+          WORKDIR /opt/runner
+          RUN npm install playwright@1.56.1 pngjs@7.0.0 && PLAYWRIGHT_BROWSERS_PATH=/opt/browsers npx playwright install --with-deps chromium
+          ENV PLAYWRIGHT_BROWSERS_PATH=/opt/browsers HOME=/tmp
+          COPY render.cjs .
+          USER node
+          ENTRYPOINT ["node","render.cjs"]
+          PGI_EOF
+          cat > render.cjs <<'PGI_EOF'
+          // Run each untrusted game inside its own disposable, offline container.
+          const {chromium}=require('playwright'),fs=require('node:fs'),{PNG}=require('pngjs')
+          const crypto=require('node:crypto')
+          const html=fs.readFileSync(0,'utf8')
+          if(Buffer.byteLength(html)>524288)throw Error('Oversize')
+          const digest=crypto.createHash('sha256').update(html).digest('hex')
+          const policy="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; font-src data:; worker-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'"
+          function measure(a,b){
+           const one=PNG.sync.read(a),two=PNG.sync.read(b),bins=new Set()
+           let diff=0,count=0
+           for(let i=0;i<one.data.length;i+=28){
+            const [r,g,b]=one.data.subarray(i,i+3)
+            bins.add(((r>>4)<<8)+((g>>4)<<4)+(b>>4))
+            count++
+            if(Math.abs(r-two.data[i])+Math.abs(g-two.data[i+1])+Math.abs(b-two.data[i+2])>30)diff++
+           }
+           return {colors:bins.size,variation:Math.ceil(100*diff/count)}
+          }
+          async function run(browser,width,height,input){
+           const context=await browser.newContext({viewport:{width,height},hasTouch:input==='touch',serviceWorkers:'block',acceptDownloads:false,offline:true})
+           const page=await context.newPage()
+           let errors=0,blocked=0
+           page.on('pageerror',()=>errors++)
+           page.on('crash',()=>errors++)
+           page.on('dialog',d=>{blocked++;d.dismiss().catch(()=>{})})
+           await context.route('**/*',r=>{blocked++;return r.abort()})
+           page.setDefaultTimeout(2500)
+           await page.setContent('<body style="margin:0;background:#111"><iframe sandbox="allow-scripts" style="border:0;width:100vw;height:100vh;display:block"></iframe></body>')
+           await page.evaluate(({policy,html})=>{
+            const frame=document.querySelector('iframe')
+            window.counts={starts:0,restarts:0,wins:0,losses:0}
+            let playing=false
+            window.addEventListener('message',e=>{
+             if(e.source!==frame.contentWindow||e.origin!=='null')return
+             if(e.data?.pgi==='start'&&!playing){playing=true;if(counts.wins+counts.losses)counts.restarts++;counts.starts++}
+             if(e.data?.pgi==='end'&&playing&&typeof e.data.won==='boolean'&&Number.isInteger(e.data.level)&&e.data.level>=1){playing=false;counts[e.data.won?'wins':'losses']++}
+            })
+            frame.srcdoc='<!doctype html><meta http-equiv="Content-Security-Policy" content="'+policy+'">'+html
+           },{policy,html})
+           const frame=page.frames()[1]
+           await frame.waitForSelector('body',{state:'attached'})
+           await page.waitForTimeout(300)
+           const overflow=await frame.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth,...Array.from(document.querySelectorAll('canvas,button')).slice(0,100).map(e=>{const r=e.getBoundingClientRect();return Math.ceil(Math.max(-r.left,r.right-innerWidth,r.bottom-innerHeight))})))
+           const shot=async n=>{const png=await page.screenshot({timeout:3000});if(process.env.QA_CAPTURE==='yes')fs.writeFileSync(digest.slice(0,12)+'-'+width+'-'+n+'.png',png,{mode:0o600});return png}
+           const before=await shot(0)
+           await frame.locator('body').evaluate(b=>{b.tabIndex=-1;b.focus()})
+           const steps=[80,160,320,500,700,140,130,850,400,240,900,450]
+           let mid
+           for(let i=0;i<steps.length;i++){
+            const x=Math.round(width*(i===6?.25:i===8?.75:.5)),y=Math.round(height*(i===4?.9:.5))
+            if(input==='keyboard')await page.keyboard.press('Space')
+            else if(input==='touch')await page.touchscreen.tap(x,y)
+            else await page.mouse.click(x,y)
+            await page.waitForTimeout(steps[i])
+            if(i===2)mid=await shot(1)
+           }
+           const after=await shot(2),metric=measure(before,mid),last=measure(before,after)
+           const counts=await page.evaluate(()=>window.counts)
+           await context.close()
+           return {width,input,actions:steps.length,...counts,errors,blocked,overflow,colors:Math.max(metric.colors,last.colors),variation:Math.max(metric.variation,last.variation)}
+          }
+          async function main(){
+           const browser=await chromium.launch({executablePath:process.env.CHROME||undefined,chromiumSandbox:true,args:['--disable-background-networking','--disable-extensions']})
+           try{
+            const profiles=[[320,568,'touch'],[390,844,'touch'],[1366,768,'keyboard'],[1024,768,'mouse']]
+            const tests=[]
+            for(const p of profiles)tests.push(await run(browser,...p))
+            console.log(JSON.stringify({digest,tests}))
+           }finally{await browser.close()}
+          }
+          main().catch(()=>{console.error('Playtest failed');process.exitCode=1})
+          PGI_EOF
+          cat > dispatch.mjs <<'PGI_EOF'
+          // The supervisor alone has network access and a scoped queue credential.
+          // The renderer receives only the game bytes and no host mounts or environment.
+          import {spawn,execFile} from 'node:child_process'
+          import {createHash,randomUUID} from 'node:crypto'
+          import {promisify} from 'node:util'
+          import {setTimeout as delay} from 'node:timers/promises'
+          import {pathToFileURL} from 'node:url'
+
+          const renderer='pgi-test:2'
+          const digestOf=s=>createHash('sha256').update(s).digest('hex')
+          const failure=kind=>Object.assign(new Error(kind),{kind})
+          const fixture=`<!doctype html><html><body style="margin:0;color:white;background:#123">QA
+          <script>let n=0
+          function play(){
+            document.body.style.background=(++n%2)?'#3cf':'#123'
+            parent.postMessage({pgi:'start'},'*')
+            parent.postMessage({pgi:'end',won:n%2===1,level:1},'*')
+          }
+          addEventListener('keydown',play)
+          addEventListener('pointerdown',play)
+          </script></body></html>`
+
+          async function workflowToken(){
+           const u=new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL)
+           if(u.protocol!=='https:'||!u.hostname.endsWith('.actions.githubusercontent.com'))throw failure('identity')
+           u.searchParams.set('audience','https://playgamesinstant.com/api/qa')
+           const r=await fetch(u,{headers:{Authorization:'Bearer '+process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN},redirect:'error',signal:AbortSignal.timeout(15000)})
+           if(!r.ok)throw failure('identity')
+           const token=(await r.json()).value
+           if(typeof token!=='string'||!token)throw failure('identity')
+           return token
+          }
+          function client(key){
+           return async (op,data)=>{
+            const response=await fetch('https://playgamesinstant.com/api/qa/'+op,{
+             method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),
+             headers:{'Content-Type':'application/json',Authorization:'Bearer '+(key||await workflowToken())},body:JSON.stringify(data)
+            })
+            if(!response.ok)throw failure('queue_http_'+response.status)
+            return response.json()
+           }
+          }
+          async function render(source){
+           const name='qa-'+randomUUID()
+           // Do not leak supervisor credentials via the Docker client environment.
+           const env={PATH:process.env.PATH,HOME:process.env.HOME}
+           const child=spawn('docker',['run',...(process.env.PGI_SECCOMP==='playwright'?['--security-opt','seccomp=seccomp.json']:[]),'--name',name,'--pull=never','--rm','--init','--network=none',
+            '--read-only','--cap-drop=ALL','--security-opt=no-new-privileges','--pids-limit=128',
+            '--memory=1g','--cpus=1','--tmpfs','/tmp:rw,nosuid,nodev,size=256m',
+            '--user','1000:1000','-i',renderer],{env})
+           let output='',error
+           const stop=reason=>{error=reason;child.kill('SIGKILL')}
+           child.stdout.on('data',d=>{
+            if(output.length+d.length>32768)stop('output')
+            else output+=d
+           })
+           child.stderr.resume()
+           child.stdin.on('error',()=>{})
+           const timeout=setTimeout(()=>stop('timeout'),120000)
+           const exit=new Promise((resolve,reject)=>{
+            child.on('close',resolve)
+            child.on('error',()=>reject(failure('renderer')))
+           })
+           child.stdin.end(source)
+           try{
+            if(await exit!==0||error)throw failure(error||'renderer')
+            try{return JSON.parse(output)}catch{throw failure('output')}
+           }finally{
+            clearTimeout(timeout)
+            // Docker normally removes the container. A killed client can leave it running.
+            const docker=(...args)=>promisify(execFile)('docker',args,{timeout:10000,env})
+            try{
+             const {stdout}=await docker('ps','-aq','--filter','name=^/'+name+'$')
+             if(stdout.trim())await docker('rm','-f',name)
+            }catch{throw failure('cleanup')}
+           }
+          }
+          export async function preflight(run=render){
+           const result=await run(fixture)
+           if(result?.digest!==digestOf(fixture)||!Array.isArray(result.tests)||
+             ![[320,'touch'],[390,'touch'],[1366,'keyboard'],[1024,'mouse']].every(([w,i])=>
+              result.tests.some(t=>t.width===w&&t.input===i&&t.starts>=2&&t.wins&&t.losses&&t.restarts&&
+                !t.errors&&!t.blocked&&!t.overflow&&t.variation>0)))throw failure('preflight')
+          }
+          export async function dispatch(post,run=render){
+           const job=await post('claim',{renderer})
+           if(job.idle)return 'idle'
+           const {source,id,digest,lease}=job
+           const envelope={id,digest,lease,renderer}
+           let tests
+           try{
+            if(typeof source!=='string'||digestOf(source)!==digest)throw failure('digest')
+            const result=await run(source)
+            if(result?.digest!==digest)throw failure('digest')
+            tests=result.tests
+            if(!Array.isArray(tests)||tests.length!==4||JSON.stringify(tests).length>12000)throw failure('output')
+           }catch(error){
+            const reason=['digest','timeout','cleanup','output'].includes(error?.kind)?error.kind:'renderer'
+            await post('fail',{...envelope,reason})
+            throw failure(reason)
+           }
+           // A failed HTTP response can mean the report was stored. Never send an
+           // additional failure or submit the game again. The server owns lease recovery.
+           return (await post('finish',{...envelope,tests})).state
+          }
+          async function main(args){
+           const watch=args.length===1&&args[0]==='--watch'
+           const limit=watch?Infinity:!args.length?1:args.length===2&&args[0]==='--limit'?Number(args[1]):NaN
+           const check=args.length===1&&args[0]==='--preflight'
+           if(!check&&!watch&&(!Number.isInteger(limit)||limit<1||limit>100))throw failure('usage')
+           const key=process.env.PGI_QA_KEY
+           if(!check&&!process.env.ACTIONS_ID_TOKEN_REQUEST_URL&&(!key||key.length<32))throw failure('missing_queue_key')
+           const post=client(key)
+           const stop=new AbortController()
+           for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>stop.abort())
+           const pause=ms=>delay(ms,undefined,{signal:stop.signal}).catch(()=>{})
+           await preflight()
+           console.log('QA preflight passed')
+           if(check)return
+           let failures=0
+           for(let n=0;n<limit&&!stop.signal.aborted;n++){
+            try{
+             const state=await dispatch(post)
+             if(state==='idle'&&!watch)break
+             if(state==='idle')await pause(60000)
+             else console.log('QA report accepted')
+             failures=0
+            }catch(error){
+             if(!watch||error.kind==='cleanup'||['queue_http_401','queue_http_403'].includes(error.kind))throw error
+             console.error('QA retry after',error.kind||'transport')
+             await pause(Math.min(300000,15000*2**Math.min(5,failures++)))
+             if(!stop.signal.aborted)await preflight()
+            }
+           }
+          }
+          if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)
+           main(process.argv.slice(2)).catch(error=>{console.error('QA stopped',error.kind||'transport');process.exitCode=1})
+          PGI_EOF
+          curl -fsSL https://raw.githubusercontent.com/microsoft/playwright/v1.56.1/utils/docker/seccomp_profile.json -o seccomp.json
+          echo "cc3e61cabda6bbc1e53e54d27ba4d55a9d3be829b6dd1a596f4a7b31b1cc7849  seccomp.json" | sha256sum -c -
+          # Allow Chromium to chroot within its own user namespace. No host capabilities.
+          jq '.syscalls += [{"names":["chroot"],"action":"SCMP_ACT_ALLOW","args":[]}]' seccomp.json > chromium.json
+          mv chromium.json seccomp.json
+          docker build -q -t pgi-test:2 .
+      - name: Check sandbox and run bounded batch
+        run: |
+          if [ "$GITHUB_WORKFLOW_REF" = "reinouttebrake/ai-arena-agent-challenge/.github/workflows/pgi-offline.yml@refs/heads/main" ]; then
+            node dispatch.mjs --preflight
+          else
+            node dispatch.mjs --limit 6
+          fi
