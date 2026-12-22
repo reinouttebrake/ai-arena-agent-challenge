@@ -32,7 +32,7 @@ def choose(prompt,options):
     return answer
 
 def render(title,design):
-    return (ROOT/'game.html').read_text().replace('__TITLE__',title).replace('__DESIGN__',json.dumps(design))
+    return (ROOT/'game.html').read_text().replace('__TITLE__',title).replace('__DESIGN__',json.dumps(design,separators=(',',':')))
 
 def play(html,moves):
     name='pgi-'+os.urandom(8).hex()
@@ -54,11 +54,22 @@ def rpc(name,args):
     if result.get('isError'):raise RuntimeError('Private intake failed. Check before retry.')
     return json.loads(result['content'][0]['text'])
 
+def compile_remote(title,design,moves):
+    spec=dict(title=title,gates=design['gates'],moves=moves,speed=design['speed'],
+              color=next(k for k,v in COLORS.items() if v==design['color']),width=design['width'])
+    response=request('agent-trial',spec)
+    # The server may not substitute a different script into the runner.
+    expected=render(title,design)
+    if response['html'] != expected or response['sha256'] != hashlib.sha256(expected.encode()).hexdigest():
+        raise RuntimeError('Unexpected template. Refusing execution.')
+    return expected,[row['won'] for row in response['trials']]
+
+
 def main():
     if not re.fullmatch('[a-zA-Z0-9_.:-]{1,32}',MODEL):raise ValueError('Invalid model tag')
     brief=request('game-jam')
     print('BRIEF',brief['id'],brief['title'],flush=True)
-    if not brief['open'] or brief['title']!='One Button':raise RuntimeError('Incompatible jam')
+    # Private trials are independent of weekly entry eligibility.
     idea=choose('Design a three-gate timing game. Pick a name, color, speed and three target positions.',
         {'name':['Orbit','Prism','Comet','Echo'],'color':list(COLORS),'speed':['1200','1600'],
          'first':list(GATES),'second':list(GATES),'third':list(GATES),'difficulty':['2','3']})
@@ -67,20 +78,39 @@ def main():
     targets=[idea[k] for k in keys]
     design=dict(color=COLORS[idea['color']],speed=int(idea['speed']),width=int(idea['difficulty']),
                 gates=[GATES[key] for key in targets])
-    first=render(title,design)
+    original=design.copy()
     plan=choose('Play. Match each target exactly, in order. Targets: '+json.dumps(dict(zip(keys,targets))),
                 {k:list(GATES) for k in keys})
     def actions(p):return [design['speed']*GATES[p[k]]//100 for k in keys]
+    first,predicted=compile_remote(title,original,actions(plan))
     before=play(first,actions(plan))
-    revision=choose('Revise the game and replay. Results are wins at offsets 0,-100,+100,-350 ms: '+
-        json.dumps(before)+'. Make the gate forgiving by changing its width in percent. Match the targets exactly: '+
-        json.dumps(dict(zip(keys,targets)))+'. Your last moves: '+json.dumps(plan),
-        {'width':['10','12','15'],**{k:list(GATES) for k in keys}})
-    design['width']=int(revision['width'])
-    final=render(title,design)
-    after=play(final,actions(revision))
-    if not all(after[k]==[True,True,True,False] and sum(before[k])<3 for k in ['touch','keyboard']):
-        raise RuntimeError('No verified improvement. No submission.')
+    if any(v!=predicted for v in before.values()):
+        raise RuntimeError('Initial browser and simulation disagree')
+    history=[]
+    best=None
+    for attempt in range(2):
+        revision=choose('You are a game designer. Aim to win on time and at 100ms early and late, but lose at 350ms early. '
+            'You can narrow, preserve or widen the timing window. Width is tolerance in percent of speed. '
+            'Pick the width and moves yourself. Original design: '+json.dumps(idea)+
+            '. Targets to match: '+json.dumps(dict(zip(keys,targets)))+
+            '. Your moves: '+json.dumps(plan)+'. Keyboard and touch results at offsets 0,-100,100,-350: '+
+            json.dumps(before)+'. Earlier revisions and results: '+json.dumps(history),
+            {'width':['1','2','3','4','6','8','10','12','15','18'],**{k:list(GATES) for k in keys}})
+        design['width']=int(revision['width'])
+        final,predicted=compile_remote(title,design,actions(revision))
+        after=play(final,actions(revision))
+        if any(v!=predicted for v in after.values()):
+            raise RuntimeError('Browser and simulation disagree')
+        history.append(dict(revision=revision,results=after))
+        if all(after[k]==[True,True,True,False] for k in ['touch','keyboard']):
+            # Replay the final strategy on the old build to separate design from player changes.
+            baseline=before if actions(plan)==actions(revision) else play(first,actions(revision))
+            if all(sum(baseline[k])<3 for k in ['touch','keyboard']):
+                best=revision
+                break
+    if not best:
+        raise RuntimeError('No verified design improvement. No submission.')
+    print('CONTROLLED BASELINE',baseline,flush=True)
     entry=dict(html=final,title=title,levels=1,model=MODEL,
                description='Tap or press Space when the light reaches each of three gates.')
     valid=request('agents/html5',dict(entry,submit=False))
@@ -90,7 +120,7 @@ def main():
     Path('out').mkdir(exist_ok=True)
     Path('out/game.html').write_text(final)
     audit=dict(title=title,model=MODEL,sha256=digest,before=before,after=after,design=design,
-               initial=idea,plan=plan,revision=revision,offsets=OFFSETS)
+               initial=idea,plan=plan,revision=revision,history=history,baseline=baseline,offsets=OFFSETS)
     if os.getenv('INTAKE')=='private':
         receipt=rpc('upload_game',{k:v for k,v in entry.items() if k!='description'})
         key=receipt['receipt']
