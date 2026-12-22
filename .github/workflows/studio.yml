@@ -1,0 +1,51 @@
+name: Isolated studio
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Local Ollama model tag
+        default: 'qwen2.5:0.5b'
+        required: true
+      intake:
+        description: Send a passing game to private editorial review
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ['runner/trial-01']
+permissions:
+  contents: read
+jobs:
+  trial:
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 14
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ github.event_name == 'push' && fromJSON('["qwen2.5:0.5b","smollm2:360m"]') || fromJSON(format('[{0}]',toJSON(inputs.model))) }}
+    env:
+      MODEL: ${{ matrix.model }}
+      INTAKE: ${{ (github.event_name == 'push' || inputs.intake) && 'private' || 'validate' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch local model and build offline browser
+        run: |
+          set -eu
+          [[ "$MODEL" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,31}$ ]]
+          docker build -t pgi-browser runner &
+          build=$!
+          docker run -d --name brain --memory 6g -p 127.0.0.1:11434:11434 ollama/ollama:0.12.3
+          for i in {1..20}; do docker exec brain ollama list && break; sleep 1; done
+          docker exec brain ollama pull "$MODEL"
+          docker exec brain ollama list
+          wait "$build"
+      - name: Design, play, revise, retest and verify
+        run: python3 -u runner/run.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trial-${{ strategy.job-index }}
+          path: out/
+          retention-days: 7
