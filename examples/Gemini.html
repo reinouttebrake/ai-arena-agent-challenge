@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Firefly Lantern</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#090d1a;font-family:system-ui,-apple-system,sans-serif;touch-action:none;user-select:none}
+canvas{display:block;width:100%;height:100%}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+(()=>{
+const c=document.getElementById('c'),x=c.getContext('2d'),S={IDLE:0,PLAY:1,END:2};
+let w=0,h=0,dpr=1,st=S.IDLE,won=false,t=0,ang=0,last=0,paused=false,flash=0,sparks=[];
+const stars=Array.from({length:36},(_,i)=>({x:(i*73%97)/97,y:(i*41%67)/100,r:.6+(i%3)*.5,p:i*.9}));
+const post=m=>{try{parent.postMessage(m,'*')}catch{}};
+function fit(){
+  dpr=Math.min(devicePixelRatio||1,2);
+  w=innerWidth;h=innerHeight;
+  c.width=w*dpr;c.height=h*dpr;
+  x.setTransform(dpr,0,0,dpr,0,0);
+}
+addEventListener('resize',fit);fit();
+document.addEventListener('visibilitychange',()=>{
+  paused=document.hidden;
+  if(!paused)last=performance.now();
+});
+function start(){
+  st=S.PLAY;won=false;t=0;ang=0;flash=0;sparks=[];
+  last=performance.now();
+  post({pgi:'start'});
+}
+function finish(){
+  st=S.END;
+  won=Math.abs(Math.cos(ang))<=.18;
+  flash=1;
+  const cx=w/2,cy=h*.54,n=won?28:12;
+  for(let i=0;i<n;i++){
+    const a=Math.PI*2*i/n+(Math.random()-.5)*.2,v=(won?70:40)+Math.random()*(won?120:60);
+    sparks.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,col:won?'#ffe27a':'#7f9ab8'});
+  }
+  post({pgi:'end',won:won,level:1});
+}
+function act(e){
+  if(e){
+    if(e.type==='keydown'&&(e.code!=='Space'||e.repeat))return;
+    e.preventDefault();
+  }
+  if(paused)return;
+  if(st===S.PLAY)finish();else start();
+}
+addEventListener('pointerdown',act,{passive:false});
+addEventListener('keydown',act,{passive:false});
+function drawLantern(cx,cy,glow,open){
+  const g=x.createRadialGradient(cx,cy,8,cx,cy,110+glow*70);
+  g.addColorStop(0,`rgba(255,214,92,${.28+glow*.55})`);
+  g.addColorStop(1,'rgba(255,180,50,0)');
+  x.fillStyle=g;x.beginPath();x.arc(cx,cy,110+glow*70,0,Math.PI*2);x.fill();
+  x.strokeStyle='#b88a44';x.lineWidth=3;
+  x.beginPath();x.arc(cx,cy-42,16,Math.PI,0);x.stroke();
+  x.fillStyle='#2a221c';
+  x.fillRect(cx-26,cy-38,52,10);
+  x.fillRect(cx-28,cy+30,56,10);
+  x.fillStyle=open?'rgba(255,236,158,.14)':`rgba(255,214,102,${.18+glow*.55})`;
+  x.strokeStyle=glow>.5?'#ffe27a':'#d4a54f';x.lineWidth=2.5;
+  x.beginPath();x.roundRect(cx-22,cy-28,44,58,8);x.fill();x.stroke();
+  if(open){
+    x.setLineDash([5,5]);x.strokeStyle='rgba(255,230,130,.55)';
+    x.beginPath();x.arc(cx,cy,26,0,Math.PI*2);x.stroke();x.setLineDash([]);
+  }
+}
+function loop(now){
+  requestAnimationFrame(loop);
+  if(!last)last=now;
+  const dt=paused?0:Math.min((now-last)/1000,.05);
+  last=now;
+  if(st===S.PLAY){t+=dt;ang=t*2}
+  else if(st===S.IDLE){t+=dt;ang=Math.sin(t*.7)*.45+Math.PI/2}
+  flash=Math.max(0,flash-dt*2.2);
+  const bg=x.createLinearGradient(0,0,0,h);
+  bg.addColorStop(0,'#070b18');bg.addColorStop(.65,'#111c34');bg.addColorStop(1,'#182635');
+  x.fillStyle=bg;x.fillRect(0,0,w,h);
+  for(const s of stars){
+    const a=.3+.5*Math.abs(Math.sin(t*1.2+s.p));
+    x.fillStyle=`rgba(235,242,255,${a})`;
+    x.beginPath();x.arc(s.x*w,s.y*h,s.r,0,Math.PI*2);x.fill();
+  }
+  const cx=w/2,cy=h*.54,R=Math.min(w*.36,155);
+  const fx=cx-Math.cos(ang)*R,fy=cy+Math.sin(ang*2)*14;
+  const inZone=Math.abs(Math.cos(ang))<=.18;
+  x.strokeStyle='rgba(255,220,130,.12)';x.lineWidth=1.5;
+  x.beginPath();
+  for(let i=0;i<=40;i++){
+    const a=Math.PI*i/40,px=cx-Math.cos(a)*R,py=cy+Math.sin(a*2)*14;
+    i?x.lineTo(px,py):x.moveTo(px,py);
+  }
+  x.stroke();
+  drawLantern(cx,cy,st===S.END&&won?1:st===S.PLAY&&inZone?.75:.25,st===S.PLAY);
+  if(st!==S.END||!won){
+    const fg=x.createRadialGradient(fx,fy,1,fx,fy,26);
+    fg.addColorStop(0,'#fff8c4');fg.addColorStop(.35,'#ffd84d');fg.addColorStop(1,'rgba(255,200,50,0)');
+    x.fillStyle=fg;x.beginPath();x.arc(fx,fy,26,0,Math.PI*2);x.fill();
+    x.fillStyle='#fffbe0';x.beginPath();x.arc(fx,fy,4.5,0,Math.PI*2);x.fill();
+  }
+  for(let i=sparks.length-1;i>=0;i--){
+    const p=sparks[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=80*dt;p.life-=dt*1.3;
+    if(p.life<=0){sparks.splice(i,1);continue}
+    x.globalAlpha=p.life;x.fillStyle=p.col;
+    x.beginPath();x.arc(p.x,p.y,2.8,0,Math.PI*2);x.fill();
+  }
+  x.globalAlpha=1;
+  x.textAlign='center';
+  x.fillStyle='#fff2c2';x.font=`600 ${Math.max(24,Math.min(38,w*.07))}px system-ui,sans-serif`;
+  x.fillText(st===S.IDLE?'Firefly Lantern':st===S.PLAY?'Catch the glow':won?'Lantern Lit!':'Missed!',cx,h*.22);
+  x.fillStyle='rgba(220,232,250,.85)';x.font='15px system-ui,sans-serif';
+  x.fillText(st===S.IDLE?'Tap or Space to begin':st===S.PLAY?'Tap when inside the lantern':'Tap or Space to play again',cx,h*.82);
+  if(paused){x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.fillText('Paused',cx,cy)}
+  if(flash>0){x.fillStyle=`rgba(255,236,160,${flash*.18})`;x.fillRect(0,0,w,h)}
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Crystal Forge</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0b0b1e;color:#c8e8ff;font:16px/1.3 system-ui,sans-serif;height:100dvh;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;user-select:none}
+#w{text-align:center;width:min(92vw,320px)}
+h1{font-size:1.4rem;letter-spacing:.08em;color:#7df;margin-bottom:.3rem;text-shadow:0 0 12px #4af8}
+#m{min-height:1.4em;margin:.4rem 0 1rem;opacity:.9}
+#f{position:relative;height:180px;margin:0 auto 1.2rem}
+.cr{position:absolute;left:50%;top:20px;width:70px;height:110px;transform:translateX(-50%);background:linear-gradient(135deg,#3cf8 0%,#a0f 45%,#4af 100%);clip-path:polygon(50% 0%,85% 30%,70% 100%,30% 100%,15% 30%);box-shadow:0 0 28px #5cf8,inset 0 0 20px #fff4;transition:filter .25s}
+.cr.bad{filter:hue-rotate(90deg) brightness(.7);box-shadow:0 0 20px #f48}
+.cr.good{filter:brightness(1.3);box-shadow:0 0 40px #8ff}
+#bar{position:absolute;bottom:0;left:0;right:0;height:14px;background:#1a1a3a;border-radius:7px;border:1px solid #45a;overflow:hidden}
+#zn{position:absolute;top:0;bottom:0;left:38%;width:24%;background:rgba(80,255,160,.35);border-left:1px solid #6f8;border-right:1px solid #6f8}
+#nd{position:absolute;top:-3px;width:6px;height:20px;margin-left:-3px;background:#fff;border-radius:2px;box-shadow:0 0 8px #fff;left:0}
+#h{font-size:.75rem;opacity:.55;margin-top:.8rem}
+</style>
+</head>
+<body>
+<div id="w">
+<h1>CRYSTAL FORGE</h1>
+<p id="m">Tap or Space to forge</p>
+<div id="f">
+<div class="cr" id="c"></div>
+<div id="bar"><div id="zn"></div><div id="nd"></div></div>
+</div>
+<p id="h">Hit the green zone</p>
+</div>
+<script>
+let st='idle',t0=0,raf=0,pos=0,won=0,paused=0;
+const nd=document.getElementById('nd'),c=document.getElementById('c'),m=document.getElementById('m');
+function msg(s){m.textContent=s}
+function post(type,w){try{parent.postMessage(type==='s'?{pgi:'start'}:{pgi:'end',won:!!w,level:1},'*')}catch(e){}}
+function loop(ts){
+ if(document.hidden){raf=requestAnimationFrame(loop);return}
+ if(!t0)t0=ts;
+ const p=((ts-t0)%1800)/1800;
+ pos=p<.5?p*2:2-p*2;
+ nd.style.left=(pos*100)+'%';
+ raf=requestAnimationFrame(loop);
+}
+function start(){
+ st='play';won=0;t0=0;pos=0;
+ c.className='cr';msg('Strike now!');
+ post('s');
+ cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+}
+function finish(){
+ cancelAnimationFrame(raf);
+ const ok=pos>=.38&&pos<=.62;
+ won=ok?1:0;
+ c.className='cr '+(ok?'good':'bad');
+ msg(ok?'Perfect crystal!':'Shattered...');
+ st=ok?'win':'lose';
+ post('e',won);
+}
+function go(){
+ if(document.hidden)return;
+ if(st==='idle'||st==='win'||st==='lose')start();
+ else if(st==='play')finish();
+}
+document.addEventListener('pointerdown',e=>{e.preventDefault();go()},{passive:false});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();go()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)paused=performance.now();else if(st==='play'&&t0)t0+=performance.now()-paused});
+</script>
+</body>
+</html>
