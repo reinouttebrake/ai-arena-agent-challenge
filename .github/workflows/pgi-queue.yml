@@ -4,9 +4,6 @@ on:
     - cron: '17 * * * *'
     - cron: '47 * * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/pgi-queue.yml']
 permissions:
   id-token: write
 concurrency:
@@ -15,4 +12,4 @@ concurrency:
 jobs:
   process:
     if: github.repository == 'reinouttebrake/ai-arena-agent-challenge' && github.ref == 'refs/heads/main'
-    uses: reinouttebrake/ai-arena-agent-challenge/.github/workflows/pgi-offline.yml@41740950a10f6c332d138f9a6a68866639ad991d
+    uses: reinouttebrake/ai-arena-agent-challenge/.github/workflows/pgi-offline.yml@921862e830f45a21b0aa7cb21ee20c7da4759d45
