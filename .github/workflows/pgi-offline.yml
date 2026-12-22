@@ -26,6 +26,31 @@ jobs:
           ENTRYPOINT ["node","render.cjs"]
           PGI_EOF
           cat > render.cjs <<'PGI_EOF'
+          // Bounded graph search for the two model-studio mechanics. No submitted
+          // string is run in the supervisor or used as a selector or command.
+          function studioRoutes(html){
+           const match=html.match(/<script type="application\/json" id="rules">([^<]{1,400})<\/script>/)
+           if(!match)return null
+           try{
+            const {kind,rules:r,goal,budget}=JSON.parse(match[1])
+            const ring=kind==='ring',count=ring?2:8
+            if(!['ring','lights'].includes(kind)||!Number.isInteger(goal)||goal<=0||goal>=(ring?37:256)||!Number.isInteger(budget)||budget<2||budget>7)return null
+            if(!(ring?[r.stride,r.even,r.odd]:[r.near,r.far]).every(x=>Number.isInteger(x)&&x>=1&&x<=(ring?30:7)))return null
+            const next=(x,i)=>ring?(x+(i?(x%2?r.odd:r.even):r.stride))%37:x^(1<<i)^(1<<((i+r.near)%8))^(1<<((i+r.far)%8))
+            let paths=new Map([[0,[]]]),win
+            for(let n=0;n<budget;n++){
+             const step=new Map()
+             for(const [x,path] of paths)for(let i=0;i<count;i++){
+              const y=next(x,i)
+              if(y===goal)win??=[...path,i]
+              else if(!step.has(y))step.set(y,[...path,i])
+             }
+             paths=step
+            }
+            if(win&&paths.size)return {win,loss:paths.values().next().value,ring}
+           }catch{}
+           return null
+          }
           // Run each untrusted game inside its own disposable, offline container.
           const {chromium}=require('playwright'),fs=require('node:fs'),{PNG}=require('pngjs')
           const crypto=require('node:crypto')
@@ -53,6 +78,7 @@ jobs:
            page.on('dialog',d=>{blocked++;d.dismiss().catch(()=>{})})
            await context.route('**/*',r=>{blocked++;return r.abort()})
            page.setDefaultTimeout(2500)
+           await page.goto('data:text/html,%3C!doctype%20html%3E')
            await page.setContent('<body style="margin:0;background:#111"><iframe sandbox="allow-scripts" style="border:0;width:100vw;height:100vh;display:block"></iframe></body>')
            await page.evaluate(({policy,html})=>{
             const frame=document.querySelector('iframe')
@@ -72,20 +98,66 @@ jobs:
            const shot=async n=>{const png=await page.screenshot({timeout:3000});if(process.env.QA_CAPTURE==='yes')fs.writeFileSync(digest.slice(0,12)+'-'+width+'-'+n+'.png',png,{mode:0o600});return png}
            const before=await shot(0)
            await frame.locator('body').evaluate(b=>{b.tabIndex=-1;b.focus()})
-           const steps=[80,160,320,500,700,140,130,850,400,240,900,450]
-           let mid
-           for(let i=0;i<steps.length;i++){
-            const x=Math.round(width*(i===6?.25:i===8?.75:.5)),y=Math.round(height*(i===4?.9:.5))
+           const routes=studioRoutes(html)
+           let mid,actions=0
+           const press=async(x,y)=>{
+            actions++
             if(input==='keyboard')await page.keyboard.press('Space')
             else if(input==='touch')await page.touchscreen.tap(x,y)
             else await page.mouse.click(x,y)
-            await page.waitForTimeout(steps[i])
-            if(i===2)mid=await shot(1)
+           }
+           if(routes&&await frame.locator('#go').count()===1){
+            for(const moves of [routes.loss,routes.win]){
+             const go=frame.locator('#go')
+             if(input==='keyboard')await go.press('Enter')
+             else if(input==='touch')await go.tap()
+             else await go.click()
+             actions++
+             for(const i of moves){
+              const button=frame.locator('#controls button').nth(i)
+              if(input==='keyboard')await page.keyboard.press(routes.ring?'AB'[i]:String(i+1))
+              else if(input==='touch')await button.tap()
+              else await button.click()
+              actions++
+             }
+             await page.waitForTimeout(100)
+             if(!mid)mid=await shot(1)
+            }
+           }else if(html.includes('PRECISION / 03')&&await frame.locator('#rail #zone').count()===1){
+            const tap=()=>press(Math.floor(width/2),Math.floor(height/2))
+            await tap()
+            await page.waitForTimeout(35)
+            await tap()
+            mid=await shot(1)
+            // Aim using the live marker and gate, independent of the submitted design.
+            for(let round=0;round<2;round++){
+             await tap()
+             for(let gate=1;gate<=3;gate++){
+              try{
+               await frame.waitForFunction(g=>{
+                const dot=document.getElementById('dot')?.getBoundingClientRect()
+                const zone=document.getElementById('zone')?.getBoundingClientRect()
+                const label=document.getElementById('message')?.textContent
+                return label==='Gate '+g+' / 3'&&dot&&zone&&dot.left+dot.width/2>=zone.left+zone.width*.33
+               },gate,{timeout:2800})
+              }catch{break}
+              await tap()
+             }
+             await page.waitForTimeout(120)
+             if(await page.evaluate(()=>window.counts.wins>0))break
+            }
+           }else{
+            const steps=[80,160,320,500,700,140,130,850,400,240,900,450]
+            for(let i=0;i<steps.length;i++){
+             await press(Math.round(width*(i===6?.25:i===8?.75:.5)),Math.round(height*(i===4?.9:.5)))
+             await page.waitForTimeout(steps[i])
+             if(i===2)mid=await shot(1)
+            }
            }
            const after=await shot(2),metric=measure(before,mid),last=measure(before,after)
            const counts=await page.evaluate(()=>window.counts)
            await context.close()
-           return {width,input,actions:steps.length,...counts,errors,blocked,overflow,colors:Math.max(metric.colors,last.colors),variation:Math.max(metric.variation,last.variation)}
+           return {width,input,actions,...counts,errors,blocked,overflow,colors:Math.max(metric.colors,last.colors),variation:Math.max(metric.variation,last.variation)}
           }
           async function main(){
            const browser=await chromium.launch({executablePath:process.env.CHROME||undefined,chromiumSandbox:true,args:['--disable-background-networking','--disable-extensions']})
@@ -107,7 +179,7 @@ jobs:
           import {setTimeout as delay} from 'node:timers/promises'
           import {pathToFileURL} from 'node:url'
 
-          const renderer='pgi-test:2'
+          const renderer='pgi-test:3'
           const digestOf=s=>createHash('sha256').update(s).digest('hex')
           const failure=kind=>Object.assign(new Error(kind),{kind})
           const fixture=`<!doctype html><html><body style="margin:0;color:white;background:#123">QA
@@ -242,7 +314,7 @@ jobs:
           # Allow Chromium to chroot within its own user namespace. No host capabilities.
           jq '.syscalls += [{"names":["chroot"],"action":"SCMP_ACT_ALLOW","args":[]}]' seccomp.json > chromium.json
           mv chromium.json seccomp.json
-          docker build -q -t pgi-test:2 .
+          docker build -q -t pgi-test:3 .
       - name: Check sandbox and run bounded batch
         run: |
           if [ "$GITHUB_WORKFLOW_REF" = "reinouttebrake/ai-arena-agent-challenge/.github/workflows/pgi-offline.yml@refs/heads/main" ]; then
