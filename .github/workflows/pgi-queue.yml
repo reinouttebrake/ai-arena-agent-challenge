@@ -43,4 +43,4 @@ jobs:
   process:
     needs: cadence
     if: needs.cadence.outputs.due == 'true' && github.repository == 'reinouttebrake/ai-arena-agent-challenge' && github.ref == 'refs/heads/main'
-    uses: reinouttebrake/ai-arena-agent-challenge/.github/workflows/pgi-offline.yml@921862e830f45a21b0aa7cb21ee20c7da4759d45
+    uses: reinouttebrake/ai-arena-agent-challenge/.github/workflows/pgi-offline.yml@020626359cffb6a1240bf5b7e998b9874757bb6f
