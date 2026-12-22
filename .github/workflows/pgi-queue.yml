@@ -3,6 +3,7 @@ on:
   schedule:
     - cron: '17 * * * *'
     - cron: '47 * * * *'
+    - cron: '7,27,37,57 * * * *'
   workflow_dispatch:
 permissions:
   id-token: write
@@ -10,6 +11,34 @@ concurrency:
   group: pgi-playtests
   cancel-in-progress: false
 jobs:
-  process:
+  cadence:
     if: github.repository == 'reinouttebrake/ai-arena-agent-challenge' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    permissions:
+      actions: read
+    timeout-minutes: 2
+    outputs:
+      due: ${{ steps.clock.outputs.due }}
+    steps:
+      - id: clock
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RECOVERY: ${{ github.event_name == 'schedule' && github.event.schedule == '7,27,37,57 * * * *' }}
+        run: |
+          set -euo pipefail
+          due=true
+          if [[ "$RECOVERY" == true ]]; then
+            # A skipped watchdog or manual run must never suppress a real check.
+            repo="repos/$GITHUB_REPOSITORY/actions"
+            runs=$(gh api "$repo/workflows/pgi-queue.yml/runs?event=schedule&branch=main&status=success&per_page=6" --jq '.workflow_runs[] | select(.run_attempt == 1) | .id')
+            cutoff=$(date -u -d '30 minutes ago' +%FT%TZ)
+            for run in $runs; do
+              last=$(gh api "$repo/runs/$run/attempts/1/jobs" --jq '.jobs[] | select(.name == "process / test" and .conclusion == "success") | .completed_at')
+              if [[ "$last" > "$cutoff" ]]; then due=false; break; fi
+            done
+          fi
+          echo "due=$due" >> "$GITHUB_OUTPUT"
+  process:
+    needs: cadence
+    if: needs.cadence.outputs.due == 'true' && github.repository == 'reinouttebrake/ai-arena-agent-challenge' && github.ref == 'refs/heads/main'
     uses: reinouttebrake/ai-arena-agent-challenge/.github/workflows/pgi-offline.yml@921862e830f45a21b0aa7cb21ee20c7da4759d45
