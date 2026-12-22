@@ -1,0 +1,24 @@
+name: Offline browser readiness
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pgi-readiness.yml']
+permissions: {}
+jobs:
+  readiness:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    steps:
+      - name: Verify the Chromium sandbox with an offline test document
+        run: |
+          set -eu
+          cat > Dockerfile <<'EOF'
+          FROM node:24-bookworm
+          WORKDIR /opt/runner
+          ENV PLAYWRIGHT_BROWSERS_PATH=/opt/browsers HOME=/tmp
+          RUN npm install playwright@1.56.1 pngjs@7.0.0 && npx playwright install --with-deps chromium
+          USER node
+          EOF
+          docker build --quiet -t pgi-preflight .
+          docker run --rm --init --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=128 --memory=1g --cpus=1 --tmpfs /tmp:rw,nosuid,nodev,size=256m --user 1000:1000 pgi-preflight node -e "require('playwright').chromium.launch({chromiumSandbox:true}).then(async b=>{const p=await b.newPage();await p.setContent('<button>Start</button>');await p.click('button');await b.close();console.log('Offline Chromium ready')})"
