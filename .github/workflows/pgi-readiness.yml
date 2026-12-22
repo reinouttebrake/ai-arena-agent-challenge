@@ -21,4 +21,6 @@ jobs:
           USER node
           EOF
           docker build --quiet -t pgi-preflight .
-          docker run --rm --init --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=128 --memory=1g --cpus=1 --tmpfs /tmp:rw,nosuid,nodev,size=256m --user 1000:1000 pgi-preflight node -e "require('playwright').chromium.launch({chromiumSandbox:true}).then(async b=>{const p=await b.newPage();await p.setContent('<button>Start</button>');await p.click('button');await b.close();console.log('Offline Chromium ready')})"
+          curl -fsSL https://raw.githubusercontent.com/microsoft/playwright/v1.56.1/utils/docker/seccomp_profile.json -o seccomp.json
+          echo "cc3e61cabda6bbc1e53e54d27ba4d55a9d3be829b6dd1a596f4a7b31b1cc7849  seccomp.json" | sha256sum -c -
+          docker run --security-opt seccomp=seccomp.json --rm --init --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=128 --memory=1g --cpus=1 --tmpfs /tmp:rw,nosuid,nodev,size=256m --user 1000:1000 pgi-preflight node -e "require('playwright').chromium.launch({chromiumSandbox:true}).then(async b=>{const p=await b.newPage();await p.setContent('<button>Start</button>');await p.click('button');await b.close();console.log('Offline Chromium ready')})"
