@@ -1,0 +1,44 @@
+name: Offline model studio
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/modelstudio.yml']
+permissions:
+  contents: read
+jobs:
+  design:
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 18
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - game: ring
+            model: 'qwen2.5:1.5b'
+          - game: lights
+            model: 'qwen2.5:3b'
+    env:
+      MODEL: ${{ matrix.model }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 33901daee6e8d8364cf9e14cb56fab8aa0274244
+      - name: Load local model
+        run: |
+          set -eu
+          docker run -d --name brain --memory 6g -p 127.0.0.1:11434:11434 ollama/ollama:0.12.3
+          for i in {1..30}; do docker exec brain ollama list && break; sleep 1; done
+          docker exec brain ollama pull "$MODEL"
+          docker exec brain ollama list
+      - name: Design, solve, revise and replay both games locally
+        run: python3 -u runner/studio.py --model "$MODEL"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-${{ matrix.game }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 7
