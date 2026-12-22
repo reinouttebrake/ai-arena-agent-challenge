@@ -87,3 +87,5 @@ PRIVATE RECEIPT fingerprint. When a model fails to improve, the run exits
 with an error before validation or intake and writes a withheld audit.
 A communication error after sending is ambiguous. Check the publisher
 inbox before another attempt. The studio never promotes or releases games.
+
+[Read the trial record](TRIALS.md) for results, limitations and changes between runs.
