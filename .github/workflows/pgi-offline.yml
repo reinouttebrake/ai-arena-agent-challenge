@@ -123,6 +123,7 @@ jobs:
             let playing=false
             window.addEventListener('message',e=>{
              if(e.source!==frame.contentWindow||e.origin!=='null')return
+             if(playing&&e.data?.pgi==='level'&&Number.isInteger(e.data.level)&&e.data.level>=1&&e.data.level<=9999)record("checkpoint",e.data.level)
              if(playing&&e.data?.pgi==='checkpoint'&&Number.isInteger(e.data.index)&&e.data.index>=0&&e.data.index<=9999)record("checkpoint",e.data.index)
              if(e.data?.pgi==='start'&&!playing){record("start");playing=true;if(counts.wins+counts.losses)counts.restarts++;counts.starts++}
              if(e.data?.pgi==='end'&&playing&&typeof e.data.won==='boolean'&&Number.isInteger(e.data.level)&&e.data.level>=1){record(e.data.won?"win":"loss",Math.min(e.data.level,99999));playing=false;counts[e.data.won?'wins':'losses']++}
@@ -168,6 +169,7 @@ jobs:
               else if(input==='touch')await button.tap()
               else await button.click()
               actions++
+              if(!mid){mid=await shot(1);await mark('sample')}
              }
              await page.waitForTimeout(100)
              await observe()
@@ -176,9 +178,11 @@ jobs:
            }else if(html.includes('PRECISION / 03')&&await frame.locator('#rail #zone').count()===1){
             const tap=()=>press(Math.floor(width/2),Math.floor(height/2))
             await tap()
+            if(width===390){mid=await shot(1);await mark('sample')}
             await page.waitForTimeout(35)
             await tap()
-            mid=await shot(1);await mark('sample');await observe()
+            if(!mid){mid=await shot(1);await mark('sample')}
+            await observe()
             // Aim using the live marker and gate, independent of the submitted design.
             for(let round=0;round<2;round++){
              await tap()
@@ -212,6 +216,7 @@ jobs:
               if(button===0)await play('#up','a')
               else await play('#down','b')
               if(await frame.locator('#lamp').innerText()!==String(value))errors++
+              if(!mid){mid=await shot(1);await mark('sample')}
              }
              await page.waitForTimeout(100)
              const result=moves.at(-1).value===fog.goal?'Ferry home!':'Signal missed.'
