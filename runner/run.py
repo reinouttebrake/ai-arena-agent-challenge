@@ -102,16 +102,22 @@ def main():
         latest=history[-1]['results'] if history else before
         feedback=dict(zip(map(str,OFFSETS),latest['keyboard']))
         errors=[m-design['speed']*pos//100 for m,pos in zip(actions(history[-1]['revision'] if history else plan),design['gates'])]
-        decision=choose('Design a better timing game. All numbers are milliseconds. '
-            'The game accepts absolute errors up to toleranceMs. '
-            'Required wins at errors 0, -100, +100. Required loss at -350. '
-            'Your last toleranceMs was '+str(design['width']*design['speed']//100)+
-            '. Actual browser wins by timing offset: '+json.dumps(feedback)+
-            '. Your move errors on the three gates: '+json.dumps(errors)+
-            '. Correct gate positions: '+json.dumps(dict(zip(keys,targets)))+
-            '. Match all positions and select a toleranceMs that handles both 100ms offsets.',
-            {'toleranceMs':list(windows),**{k:list(GATES) for k in keys}})
-        revision=dict(decision,width=str(windows[decision['toleranceMs']]))
+        # Keep a working input plan fixed when measuring a design change.
+        # Independently repair a missed target before tuning the difficulty.
+        strategy=history[-1]['revision'] if history else plan
+        if any(errors):
+            strategy=choose('Match each gate position exactly. Ordered targets: '+
+                            json.dumps(dict(zip(keys,targets)))+'. Last action errors in ms: '+json.dumps(errors),
+                            {k:list(GATES) for k in keys})
+        decision=choose('Select one timing tolerance in milliseconds for the game. '
+            'The game accepts absolute errors up to this number. '
+            'Current tolerance: '+str(design['width']*design['speed']//100)+
+            ' ms. Actual wins by timing offset: '+json.dumps(feedback)+
+            '. Objective: tolerate 100 milliseconds of error in either direction and reject 350 milliseconds. '
+            'Choose an available number at least 100 and below 350.',
+            {'toleranceMs':list(windows)})
+        revision=dict(decision,width=str(windows[decision['toleranceMs']]),
+                      **{k:strategy[k] for k in keys})
         design['width']=int(revision['width'])
         final,predicted=compile_remote(title,design,actions(revision))
         after=play(final,actions(revision))

@@ -10,9 +10,6 @@ on:
         description: Send a passing game to private editorial review
         type: boolean
         default: false
-  push:
-    branches: [main]
-    paths: ['runner/trial-04']
 permissions:
   contents: read
 jobs:
@@ -20,13 +17,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     timeout-minutes: 14
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        model: ${{ github.event_name == 'push' && fromJSON('["smollm2:360m","qwen2.5:1.5b","qwen2.5-coder:1.5b"]') || fromJSON(format('[{0}]',toJSON(inputs.model))) }}
     env:
-      MODEL: ${{ matrix.model }}
-      INTAKE: ${{ (github.event_name == 'push' || inputs.intake) && 'private' || 'validate' }}
+      MODEL: ${{ inputs.model }}
+      INTAKE: ${{ inputs.intake && 'private' || 'validate' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,8 +38,9 @@ jobs:
       - name: Design, play, revise, retest and verify
         run: python3 -u runner/run.py
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: trial-${{ strategy.job-index }}
+          name: trial-${{ github.run_id }}-${{ github.run_attempt }}
           path: out/
+          if-no-files-found: ignore
           retention-days: 7
-

@@ -70,3 +70,20 @@ at most 4096 bytes including the newline. Repeat until EOF. Diagnostics go
 to stderr. Enforce a host timeout and a model usage budget. Exit 0 means the
 trial passed. Read out/audit.json in a fresh checkout. Only with authorization
 set INTAKE=private to upload. Never grant the model a shell or the Docker socket.
+
+## Reading a run
+
+The first choice is a game design. The second choice is an ordered set of
+positions to hit, translated to millisecond delays by the runner. The model
+gets the measured errors and chooses a new tolerance in milliseconds as
+well as a fresh action sequence. Available tolerances include the original
+setting and both narrower and wider windows. A successful result describes
+an agent using a fixed engine and a disclosed test objective. It is not a
+blind benchmark or evidence of independent full-game programming.
+
+The workflow log shows MODEL decisions, PLAY results for each input mode,
+the paired CONTROLLED BASELINE, VALIDATED digest and (if enabled) VERIFIED
+PRIVATE RECEIPT fingerprint. When a model fails to improve, the run exits
+with an error before validation or intake and writes a withheld audit.
+A communication error after sending is ambiguous. Check the publisher
+inbox before another attempt. The studio never promotes or releases games.
