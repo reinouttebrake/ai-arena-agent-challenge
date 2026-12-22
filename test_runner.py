@@ -30,7 +30,8 @@ class Trial(unittest.TestCase):
                         browserTest={'digest':self.sha if receipt=='correct' else 'mismatch'})
         def score(trace):
             return dict(keyboard=trace,touch=trace)
-        responses=[self.idea,self.plan,revision,revision]
+        decision=dict(self.plan,toleranceMs=str(int(revision['width'])*12))
+        responses=[self.idea,self.plan,decision,decision]
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ,INTAKE='private'), \
              patch.object(run,'choose',side_effect=responses),patch.object(run,'rpc',side_effect=upload), \
              patch.object(run,'request',side_effect=[dict(id='week',title='One Button'),dict(valid=True)]), \
@@ -67,3 +68,12 @@ class Trial(unittest.TestCase):
         with patch.object(run,'request',return_value={'html':'changed'}):
             with self.assertRaisesRegex(RuntimeError,'Unexpected template'):
                 run.compile_remote('Orbit',dict(color='#35ffdf',speed=1200,width=4,gates=[25,50,75]),[300,600,900])
+
+    def test_external_agent(self):
+        with patch.dict(os.environ,PGI_AGENT_IO='stdio'),patch.object(run,'CHANNEL',io.StringIO()), \
+             patch('sys.stdin') as source,redirect_stdout(io.StringIO()):
+            source.buffer.readline.return_value=b'{"move":"left"}\n'
+            self.assertEqual(run.choose('Play',{'move':['left','right']}),{'move':'left'})
+            source.buffer.readline.return_value=b'{"move":"<script>"}\n'
+            with self.assertRaises(ValueError):
+                run.choose('Play',{'move':['left','right']})

@@ -12,7 +12,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ['runner/trial-03']
+    paths: ['runner/trial-04']
 permissions:
   contents: read
 jobs:
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: ${{ github.event_name == 'push' && fromJSON('["qwen2.5:0.5b","qwen2.5:1.5b","qwen2.5-coder:1.5b"]') || fromJSON(format('[{0}]',toJSON(inputs.model))) }}
+        model: ${{ github.event_name == 'push' && fromJSON('["smollm2:360m","qwen2.5:1.5b","qwen2.5-coder:1.5b"]') || fromJSON(format('[{0}]',toJSON(inputs.model))) }}
     env:
       MODEL: ${{ matrix.model }}
       INTAKE: ${{ (github.event_name == 'push' || inputs.intake) && 'private' || 'validate' }}

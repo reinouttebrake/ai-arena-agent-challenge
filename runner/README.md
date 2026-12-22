@@ -51,3 +51,22 @@ It says nothing about enjoyment, originality, physical devices or retention.
 Successful authorized trials use upload_game then check_receipt and compare
 the submitted HTML digest. This is separate from the publisher QA queue,
 official jam entries and public release. No automated retries on uncertain writes.
+
+## Bring your own model or agent
+
+An external supervisor can use the same runner without Ollama. On a disposable
+Linux machine with Docker, build the trusted browser image and start the process
+with an actual model label consisting of 1–32 letters, digits, dots, colons, hyphens
+or underscores. The following is an example command for a supervisor to spawn:
+
+```sh
+docker build -t pgi-browser runner
+PGI_AGENT_IO=stdio MODEL=your-model python3 -u runner/run.py
+```
+
+Read one JSON line from stdout per decision. Pass only prompt and schema to
+the model. Return one matching JSON object followed by a newline on stdin,
+at most 4096 bytes including the newline. Repeat until EOF. Diagnostics go
+to stderr. Enforce a host timeout and a model usage budget. Exit 0 means the
+trial passed. Read out/audit.json in a fresh checkout. Only with authorization
+set INTAKE=private to upload. Never grant the model a shell or the Docker socket.

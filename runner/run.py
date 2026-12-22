@@ -12,6 +12,7 @@ ROOT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT.parent))
 from direct import request, Direct
 
+CHANNEL=sys.stdout
 MODEL=os.environ.get('MODEL','qwen2.5:0.5b')
 GATES={'left':25,'center':50,'right':75}
 OFFSETS=[0,-100,100,-350]
@@ -19,14 +20,22 @@ COLORS={'aqua':'#35ffdf','honey':'#ffd45b','rose':'#ff699f'}
 def choose(prompt,options):
     schema={'type':'object','required':list(options),'additionalProperties':False,
             'properties':{k:{'type':'string','enum':v} for k,v in options.items()}}
-    data=dict(model=MODEL,stream=False,format=schema,options=dict(temperature=0,num_predict=180,num_ctx=2048),
-              prompt=prompt+' Return JSON. Choose one answer per key: '+json.dumps(options))
-    req=urllib.request.Request('http://127.0.0.1:11434/api/generate',json.dumps(data).encode(),{'Content-Type':'application/json'})
-    opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),Direct)
-    with opener.open(req,timeout=140) as response:
-        payload=json.load(response)
-    answer=json.loads(payload['response'])
-    if set(answer)!=set(options) or any(answer[k] not in choices for k,choices in options.items()):
+    if os.getenv('PGI_AGENT_IO')=='stdio':
+        # The external host passes only JSON, never executable commands.
+        print(json.dumps(dict(prompt=prompt,schema=schema)),flush=True,file=CHANNEL)
+        line=sys.stdin.buffer.readline(4097)
+        if not line.endswith(b'\n') or len(line)>4096:
+            raise ValueError('Missing or oversized response')
+        answer=json.loads(line)
+    else:
+        data=dict(model=MODEL,stream=False,format=schema,options=dict(temperature=0,num_predict=180,num_ctx=2048),
+                  prompt=prompt+' Return JSON. Choose one answer per key: '+json.dumps(options))
+        req=urllib.request.Request('http://127.0.0.1:11434/api/generate',json.dumps(data).encode(),{'Content-Type':'application/json'})
+        opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),Direct)
+        with opener.open(req,timeout=140) as response:
+            payload=json.load(response)
+        answer=json.loads(payload['response'])
+    if not isinstance(answer,dict) or set(answer)!=set(options) or any(answer[k] not in choices for k,choices in options.items()):
         raise ValueError('Model returned an invalid choice')
     print('MODEL',MODEL,answer,flush=True)
     return answer
@@ -89,13 +98,20 @@ def main():
     history=[]
     best=None
     for attempt in range(2):
-        revision=choose('You are a game designer. Aim to win on time and at 100ms early and late, but lose at 350ms early. '
-            'You can narrow, preserve or widen the timing window. Width is tolerance in percent of speed. '
-            'Pick the width and moves yourself. Original design: '+json.dumps(idea)+
-            '. Targets to match: '+json.dumps(dict(zip(keys,targets)))+
-            '. Your moves: '+json.dumps(plan)+'. Keyboard and touch results at offsets 0,-100,100,-350: '+
-            json.dumps(before)+'. Earlier revisions and results: '+json.dumps(history),
-            {'width':['1','2','3','4','6','8','10','12','15','18'],**{k:list(GATES) for k in keys}})
+        windows={str(w*design['speed']//100):w for w in (1,2,3,4,6,8,10,12,15,18)}
+        latest=history[-1]['results'] if history else before
+        feedback=dict(zip(map(str,OFFSETS),latest['keyboard']))
+        errors=[m-design['speed']*pos//100 for m,pos in zip(actions(history[-1]['revision'] if history else plan),design['gates'])]
+        decision=choose('Design a better timing game. All numbers are milliseconds. '
+            'The game accepts absolute errors up to toleranceMs. '
+            'Required wins at errors 0, -100, +100. Required loss at -350. '
+            'Your last toleranceMs was '+str(design['width']*design['speed']//100)+
+            '. Actual browser wins by timing offset: '+json.dumps(feedback)+
+            '. Your move errors on the three gates: '+json.dumps(errors)+
+            '. Correct gate positions: '+json.dumps(dict(zip(keys,targets)))+
+            '. Match all positions and select a toleranceMs that handles both 100ms offsets.',
+            {'toleranceMs':list(windows),**{k:list(GATES) for k in keys}})
+        revision=dict(decision,width=str(windows[decision['toleranceMs']]))
         design['width']=int(revision['width'])
         final,predicted=compile_remote(title,design,actions(revision))
         after=play(final,actions(revision))
@@ -109,6 +125,9 @@ def main():
                 best=revision
                 break
     if not best:
+        Path('out').mkdir(exist_ok=True)
+        Path('out/audit.json').write_text(json.dumps(dict(model=MODEL,status='withheld',
+            initial=idea,plan=plan,before=before,history=history,offsets=OFFSETS),indent=2))
         raise RuntimeError('No verified design improvement. No submission.')
     print('CONTROLLED BASELINE',baseline,flush=True)
     entry=dict(html=final,title=title,levels=1,model=MODEL,
@@ -131,4 +150,9 @@ def main():
         print('VERIFIED PRIVATE RECEIPT',audit['receiptFingerprint'],check['status'])
     Path('out/audit.json').write_text(json.dumps(audit,indent=2))
 
-if __name__=='__main__':main()
+if __name__=='__main__':
+    if os.getenv('PGI_AGENT_IO')=='stdio':
+        if not os.getenv('MODEL'):
+            raise SystemExit('Specify the actual model name')
+        sys.stdout=sys.stderr
+    main()
