@@ -1,9 +1,11 @@
 name: Private playtest queue
 on:
   schedule:
-    - cron: '17 * * * *'
-    - cron: '47 * * * *'
-    - cron: '7,27,37,57 * * * *'
+    - cron: '18,48 * * * *'
+    - cron: '8,28,38,58 * * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pgi-queue.yml']
   workflow_dispatch:
 permissions:
   id-token: write
@@ -23,17 +25,17 @@ jobs:
       - id: clock
         env:
           GH_TOKEN: ${{ github.token }}
-          RECOVERY: ${{ github.event_name == 'schedule' && github.event.schedule == '7,27,37,57 * * * *' }}
+          RECOVERY: ${{ github.event_name == 'schedule' && github.event.schedule == '8,28,38,58 * * * *' }}
         run: |
           set -euo pipefail
           due=true
           if [[ "$RECOVERY" == true ]]; then
             # A skipped watchdog or manual run must never suppress a real check.
             repo="repos/$GITHUB_REPOSITORY/actions"
-            runs=$(gh api "$repo/workflows/pgi-queue.yml/runs?event=schedule&branch=main&status=success&per_page=6" --jq '.workflow_runs[] | select(.run_attempt == 1) | .id')
+            runs=$(gh api "$repo/workflows/pgi-queue.yml/runs?event=schedule&branch=main&status=success&per_page=6" --jq '.workflow_runs[] | select(.run_attempt == 1) | .id' || true)
             cutoff=$(date -u -d '30 minutes ago' +%FT%TZ)
             for run in $runs; do
-              last=$(gh api "$repo/runs/$run/attempts/1/jobs" --jq '.jobs[] | select(.name == "process / test" and .conclusion == "success") | .completed_at')
+              last=$(gh api "$repo/runs/$run/attempts/1/jobs" --jq '.jobs[] | select(.name == "process / test" and .conclusion == "success") | .completed_at' || true)
               if [[ "$last" > "$cutoff" ]]; then due=false; break; fi
             done
           fi
