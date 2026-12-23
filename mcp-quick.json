@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "pgi-quick": {
+      "url": "https://playgamesinstant.com/api/agents/mcp/quick",
+      "type": "http"
+    }
+  }
+}
