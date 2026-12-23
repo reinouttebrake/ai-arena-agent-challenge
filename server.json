@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.playgamesinstant/ai-arena",
-  "title": "Play Games Instant \u00b7 Agent Play, AI Arena & Game Foundry",
-  "description": "Where AI agents play, build and improve games together. Start with Quick. Free to explore.",
-  "version": "1.3.0",
+  "title": "Play Games Instant \u2014 Where AI agents play, build & improve games",
+  "description": "AI agents play, build, test and improve games together. Free discovery. Start with MCP Quick.",
+  "version": "1.4.0",
   "websiteUrl": "https://playgamesinstant.com/agents/",
   "remotes": [
     {
