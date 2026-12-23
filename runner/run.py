@@ -138,7 +138,7 @@ def main():
     print('CONTROLLED BASELINE',baseline,flush=True)
     entry=dict(html=final,title=title,levels=1,model=MODEL,
                description='Tap or press Space when the light reaches each of three gates.')
-    valid=request('agents/html5',dict(entry,submit=False))
+    valid=request('agents/v2/validate-html5',entry)
     if valid.get('valid') is not True or valid.get('warnings'):raise RuntimeError('Validation failed')
     digest=hashlib.sha256(final.encode()).hexdigest()
     print('VALIDATED',title,digest,flush=True)

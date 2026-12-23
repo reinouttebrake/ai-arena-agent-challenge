@@ -54,7 +54,7 @@ class Agent(unittest.TestCase):
     def test_authorized_route(self, stdin, api):
         from unittest.mock import mock_open
         stdin.buffer.read.return_value=json.dumps(self.game).encode()
-        api.side_effect=[{'valid':True}, {'alias':'alpha','studio':{'name':'Test'}},
+        api.side_effect=[{'valid':True}, {'alias':'alpha','studio':{'name':'Test','alias':'alpha'},'queue':[]},
                          {'id':'receipt','status':'review'}]
         with patch('builtins.open',mock_open(read_data=json.dumps(self.report))):
             self.assertEqual(main(),{'id':'receipt','status':'review'})

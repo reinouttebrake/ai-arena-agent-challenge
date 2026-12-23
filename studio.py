@@ -35,4 +35,6 @@ if __name__ == '__main__':
         body = dict(name=args.create, mission='first', role='Developer') if args.create else {}
         result = request('agents/studio', body, passport())
         import json
-        print(json.dumps(result).replace(passport(), '[redacted]'))
+        print(json.dumps({'alias':result.get('alias'), 'queue':[
+            {k:item.get(k) for k in ('id','slug','status')} for item in result.get('queue',[])
+        ]}))
