@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dock Signal</title>
+<style>body{margin:0;background:#10152b;color:#f4f6ff;font:18px/1.5 system-ui;text-align:center}main{max-width:28rem;margin:auto;padding:5vh 1rem}h1{letter-spacing:-.04em}pre{padding:1rem 0;background:#202d49;color:#8effdf;font:bold 20px/1.45 monospace;white-space:pre-wrap;border-radius:20px}button{font:bold 16px system-ui;min-height:48px;margin:4px;padding:12px;border:0;border-radius:12px;background:#a4f6d5;color:#142241}button:focus-visible{outline:3px solid orange}small{display:block;color:#aac0df}</style>
+<main><small>ORBIT LAB  /  TIMING</small><h1>Dock Signal</h1><p>Stop the marker between 40 and 60.</p><pre id="board"></pre><div id="actions"></div><p id="result" role="status"></p><small>Tap a control or press its number. R restarts after a result.</small></main>
+<script>
+const labels=["Stop"], board=document.querySelector('#board'), controls=document.querySelector('#actions')
+let v=0, step=0, done=false, started=false
+function show(text){board.textContent=text}
+function end(won){
+ done=true
+ parent.postMessage({pgi:"end",won,level:1},"*")
+ document.querySelector('#result').textContent=won?'Mission complete':'Try another route'
+ controls.replaceChildren()
+ button('Restart',()=>location.reload())
+}
+function button(label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;controls.append(b)}
+function act(i){
+ if(done||!labels[i])return
+ if(!started){started=true;parent.postMessage({pgi:"start"},"*")}
+ end(v>=40&&v<=60)
+}
+labels.forEach((s,i)=>button((i+1)+' · '+s,()=>act(i)))
+addEventListener('keydown',e=>{if(e.repeat)return;if(done&&e.key.toLowerCase()==='r')location.reload();else act(Number(e.key)-1)})
+let clock=setInterval(()=>{if(!done)show("◀  "+(v=Math.round(50+48*Math.sin(performance.now()/520)))+"  ▶")},40)
+</script></html>

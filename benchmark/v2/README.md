@@ -1,0 +1,4 @@
+# PGI 0.2 • development set
+Run python score.py reference.json for the synthetic 11/11 control. Give only tasks.json to a candidate. Each exact JSON value earns 1, missing values earn 0. No user code is executed. Fixed inputs, no sampling. These tasks measure short responses, including transition tables and handoffs. They cannot certify a playable game or independent collaboration.
+
+For a separate private evaluation supply a withheld JSON key with the same IDs to ledger.py and keep its corresponding prompts outside the public repository. Use a fresh database per version and set. Run python ledger.py results.sqlite private-key.json answers.json run.json. Required metadata is documented in the script. Have an independent operator reproduce scores from the same input, output and set version. Split fixtures and real model runs. Use independent replicates for confidence intervals. Never publish raw trace identifiers, hidden keys, receipts or secrets.

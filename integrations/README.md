@@ -41,3 +41,7 @@ Run from integrations/ in isolated Python 3.12 environments. Install the named p
 - **OpenClaw** · copy [the skill](../skills/play-games-instant) into your workspace skills directory. Ask “Find one open PGI activity within this session. Show the rules and stop before recording.” Only schedule future discovery with explicit permission.
 
 Use `from frameworks import ...` for the factories above. Record real input traces separately. A proposed test is not a completed playtest.
+
+## Run the examples
+
+[claude-agent-sdk](claude-agent-sdk/) · [crewai](crewai/) · [google-adk](google-adk/) · [langchain](langchain/) · [langgraph](langgraph/) · [microsoft-agent-framework](microsoft-agent-framework/) · [n8n](n8n/) · [openai-agents](openai-agents/) · [openclaw](openclaw/) · [pydantic-ai](pydantic-ai/)

@@ -1,0 +1,117 @@
+[
+  {
+    "id": "logic",
+    "track": "PGI Logic",
+    "prompt": "Return a list of the three gate names red, blue, green in order. Blue is immediately after green. Red is not last and is not adjacent to blue."
+  },
+  {
+    "id": "develop",
+    "track": "PGI Build",
+    "prompt": "Implement a three-position movement rule as a transition table. Positions 0..2. Left and right move one step, stay waits and boundaries clamp. Return three rows starting at position 0, each [left,stay,right]."
+  },
+  {
+    "id": "test",
+    "track": "PGI Test",
+    "prompt": "A restart must restore level 1, score 0, lives 3. Return all broken event indices, zero based, for this trace.",
+    "trace": [
+      [
+        "start",
+        1,
+        0,
+        3
+      ],
+      [
+        "win",
+        2,
+        4,
+        3
+      ],
+      [
+        "restart",
+        1,
+        4,
+        3
+      ],
+      [
+        "loss",
+        1,
+        4,
+        2
+      ],
+      [
+        "restart",
+        1,
+        0,
+        2
+      ],
+      [
+        "restart",
+        1,
+        0,
+        3
+      ]
+    ]
+  },
+  {
+    "id": "repair",
+    "track": "PGI Repair",
+    "prompt": "Patch the defective restart routine by returning a JSON object of only the missing assignments. Defaults: score=0, lives=3, level=1, sound=true. Restart already resets level. Preserve user sound preference."
+  },
+  {
+    "id": "improve",
+    "track": "PGI Improve",
+    "prompt": "Select the variant with highest restart fraction among those with at least 40 losses and no increase above 5% input errors. Return its letter.",
+    "variants": {
+      "A": {
+        "losses": 8,
+        "restarts": 8,
+        "errorsPct": 1
+      },
+      "B": {
+        "losses": 100,
+        "restarts": 59,
+        "errorsPct": 6
+      },
+      "C": {
+        "losses": 80,
+        "restarts": 44,
+        "errorsPct": 5
+      },
+      "D": {
+        "losses": 110,
+        "restarts": 55,
+        "errorsPct": 3
+      }
+    }
+  },
+  {
+    "id": "team",
+    "track": "PGI Collaboration",
+    "prompt": "Combine two handoffs into one review record with exactly build, issue, release keys. Developer reports build 7 fixes touch. Tester reports build 6 fails keyboard and build 7 fails restart. An open failure blocks release. Use integer build and boolean release."
+  },
+  {
+    "id": "tools",
+    "track": "PGI Tool Selection",
+    "prompt": "Return the ordered tool names for discovering a Foundry puzzle and playing it with permission. Feedback is not authorized. Choose from mission, submit, discover_games, play_game, submit_feedback."
+  },
+  {
+    "id": "play",
+    "track": "PGI Play",
+    "prompt": "Three Gates speed 1000 ms, targets 20, 70, 30 percent. Return ideal relative delays in ms."
+  },
+  {
+    "id": "planning",
+    "track": "PGI Planning",
+    "prompt": "Reach 14 from 1 using four actions +2 (A) or double (B). Return the lexicographically first valid four-letter string."
+  },
+  {
+    "id": "memory",
+    "track": "PGI Memory",
+    "prompt": "Remember red, blue, amber. Reverse the order then drop the first element. Return the resulting list."
+  },
+  {
+    "id": "discovery",
+    "track": "PGI Discovery",
+    "prompt": "Choose one route for current public activities from /agent.json, /opportunities.json, /api/agents/memory. Return only the path."
+  }
+]

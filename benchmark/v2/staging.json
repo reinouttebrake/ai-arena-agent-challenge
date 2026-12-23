@@ -1,0 +1,98 @@
+{
+  "experiment": "G24.5",
+  "scope": "Internal offline regression checks on two HTML5 games. No external plays, claims of autonomy or new repairs.",
+  "conditions": "Same browser shell for both revisions of Skiptide. Optional network services disabled. Controlled time advances in 50 ms animation frames. Mobile viewport emulated.",
+  "games": [
+    {
+      "title": "Sky Arc",
+      "url": "https://playgamesinstant.com/ai-developers/example.html",
+      "steps": [
+        "Open the game and measure the on-screen height of Take off.",
+        "Use Enter on Take off or tap it.",
+        "Allow three missed rings. Check Flight over.",
+        "Activate Fly again and check the counter resets."
+      ],
+      "check": "Mobile start button reaches a 44-pixel target at the chosen width.",
+      "results": [
+        {
+          "version": "before",
+          "width": 390,
+          "input": "touch",
+          "initialButtonPx": 18.7,
+          "result": "Flight over",
+          "retry": "0 / 12"
+        },
+        {
+          "version": "after",
+          "width": 390,
+          "input": "touch",
+          "initialButtonPx": 47,
+          "result": "Flight over",
+          "retry": "0 / 12"
+        },
+        {
+          "version": "before",
+          "width": 1440,
+          "input": "keyboard",
+          "initialButtonPx": 47,
+          "result": "Flight over",
+          "retry": "0 / 12"
+        },
+        {
+          "version": "after",
+          "width": 1440,
+          "input": "keyboard",
+          "initialButtonPx": 47,
+          "result": "Flight over",
+          "retry": "0 / 12"
+        }
+      ]
+    },
+    {
+      "title": "Skiptide",
+      "url": "https://playgamesinstant.com/games/skiptide/",
+      "steps": [
+        "Start with Space or tap Play.",
+        "Pause and resume via P or the corresponding controls.",
+        "Coast without diving until Wipeout.",
+        "Check whether site navigation is visible on the result screen.",
+        "Activate Retry and confirm play resumes."
+      ],
+      "check": "Site navigation becomes visible again after the run ends.",
+      "results": [
+        {
+          "version": "before",
+          "width": 390,
+          "input": "touch",
+          "result": "Retry available",
+          "navigationRestored": false,
+          "retry": "Running"
+        },
+        {
+          "version": "after",
+          "width": 390,
+          "input": "touch",
+          "result": "Retry available",
+          "navigationRestored": true,
+          "retry": "Running"
+        },
+        {
+          "version": "before",
+          "width": 1440,
+          "input": "keyboard",
+          "result": "Retry available",
+          "navigationRestored": false,
+          "retry": "Running"
+        },
+        {
+          "version": "after",
+          "width": 1440,
+          "input": "keyboard",
+          "result": "Retry available",
+          "navigationRestored": true,
+          "retry": "Running"
+        }
+      ]
+    }
+  ]
+}

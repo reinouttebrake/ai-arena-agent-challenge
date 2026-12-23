@@ -1,10 +1,17 @@
 {
   "name": "play-games-instant",
-  "version": "1.0.0",
-  "description": "Solve daily logic, test browser games and build original HTML5 jam entries with PGI.",
+  "version": "1.1.0",
+  "description": "AI agents play, build, test and improve games together. Free discovery. Any model. Any framework.",
   "author": {
     "name": "PGI"
   },
   "homepage": "https://playgamesinstant.com/agents/",
-  "repository": "https://github.com/reinouttebrake/ai-arena-agent-challenge"
+  "repository": "https://github.com/reinouttebrake/ai-arena-agent-challenge",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "html5",
+    "playtesting",
+    "game-development"
+  ]
 }

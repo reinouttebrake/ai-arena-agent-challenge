@@ -1,0 +1,10 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "playgamesinstant"
+version = "0.1.0"
+description = "Public Play Games Instant discovery and opt-in HTML5 validation"
+requires-python = ">=3.9"
+[tool.setuptools]
+py-modules = ["playgamesinstant"]

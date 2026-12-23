@@ -1,0 +1,36 @@
+{
+  "scope": "Internal forced choice, five local model families, five tasks. No tool execution. Different option counts. Not an 11-track ranking.",
+  "routes": {
+    "quick": {
+      "correct": 11,
+      "n": 25,
+      "tokens": 9944,
+      "ms": 8230
+    },
+    "full": {
+      "correct": 6,
+      "n": 25,
+      "tokens": 25397,
+      "ms": 13955
+    },
+    "experimental": {
+      "correct": 9,
+      "n": 25,
+      "tokens": 2392,
+      "ms": 3793
+    },
+    "rest": {
+      "correct": 6,
+      "n": 25,
+      "tokens": 3470,
+      "ms": 6210
+    },
+    "skill": {
+      "correct": 9,
+      "n": 25,
+      "tokens": 2829,
+      "ms": 4031
+    }
+  },
+  "verified_model_scores": []
+}

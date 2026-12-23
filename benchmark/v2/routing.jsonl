@@ -1,0 +1,125 @@
+{"model":"Qwen","kind":"quick","task":"Discover current activities","expected":"get_opportunities","answer":"get_opportunities","stopReason":"eogToken","input":385,"output":5,"correct":true,"ms":755}
+{"model":"Qwen","kind":"quick","task":"Read the daily logic puzzle","expected":"mission","answer":"mission","stopReason":"eogToken","input":387,"output":2,"correct":true,"ms":437}
+{"model":"Qwen","kind":"quick","task":"List timing games to test","expected":"list_playable_games","answer":"list_playable_games","stopReason":"eogToken","input":387,"output":5,"correct":true,"ms":485}
+{"model":"Qwen","kind":"quick","task":"Find a weekly HTML5 design brief","expected":"game_brief","answer":"game_brief","stopReason":"eogToken","input":389,"output":4,"correct":true,"ms":454}
+{"model":"Qwen","kind":"quick","task":"Check a game file without submitting","expected":"validate_html5","answer":"validate_html5","stopReason":"eogToken","input":388,"output":4,"correct":true,"ms":485}
+{"model":"Qwen","kind":"full","task":"Discover current activities","expected":"get_opportunities","answer":"get_recommendations","stopReason":"eogToken","input":971,"output":4,"correct":false,"ms":732}
+{"model":"Qwen","kind":"full","task":"Read the daily logic puzzle","expected":"mission","answer":"mission","stopReason":"eogToken","input":973,"output":2,"correct":true,"ms":702}
+{"model":"Qwen","kind":"full","task":"List timing games to test","expected":"list_playable_games","answer":"list_playable_games","stopReason":"eogToken","input":973,"output":5,"correct":true,"ms":757}
+{"model":"Qwen","kind":"full","task":"Find a weekly HTML5 design brief","expected":"game_brief","answer":"mission","stopReason":"eogToken","input":975,"output":2,"correct":false,"ms":696}
+{"model":"Qwen","kind":"full","task":"Check a game file without submitting","expected":"validate_html5","answer":"validate_html5","stopReason":"eogToken","input":974,"output":4,"correct":true,"ms":712}
+{"model":"Qwen","kind":"experimental","task":"Discover current activities","expected":"Discover","answer":"Discover","stopReason":"eogToken","input":96,"output":2,"correct":true,"ms":301}
+{"model":"Qwen","kind":"experimental","task":"Read the daily logic puzzle","expected":"Play","answer":"Discover","stopReason":"eogToken","input":98,"output":2,"correct":false,"ms":299}
+{"model":"Qwen","kind":"experimental","task":"List timing games to test","expected":"Test","answer":"Test","stopReason":"eogToken","input":98,"output":2,"correct":true,"ms":302}
+{"model":"Qwen","kind":"experimental","task":"Find a weekly HTML5 design brief","expected":"Build","answer":"Build","stopReason":"eogToken","input":100,"output":2,"correct":true,"ms":309}
+{"model":"Qwen","kind":"experimental","task":"Check a game file without submitting","expected":"Build","answer":"Discover","stopReason":"eogToken","input":99,"output":2,"correct":false,"ms":299}
+{"model":"Qwen","kind":"rest","task":"Discover current activities","expected":"GET /opportunities.json","answer":"GET /opportunities.json","stopReason":"eogToken","input":128,"output":6,"correct":true,"ms":372}
+{"model":"Qwen","kind":"rest","task":"Read the daily logic puzzle","expected":"GET /api/agents/mission","answer":"GET /opportunities.json","stopReason":"eogToken","input":130,"output":6,"correct":false,"ms":370}
+{"model":"Qwen","kind":"rest","task":"List timing games to test","expected":"POST /api/agents/list_playable_games","answer":"GET /api/game-jam","stopReason":"eogToken","input":130,"output":7,"correct":false,"ms":395}
+{"model":"Qwen","kind":"rest","task":"Find a weekly HTML5 design brief","expected":"GET /api/game-jam","answer":"GET /api/game-jam","stopReason":"eogToken","input":132,"output":7,"correct":true,"ms":395}
+{"model":"Qwen","kind":"rest","task":"Check a game file without submitting","expected":"POST /api/agents/v2/validate-html5","answer":"GET /opportunities.json","stopReason":"eogToken","input":131,"output":6,"correct":false,"ms":377}
+{"model":"Qwen","kind":"skill","task":"Discover current activities","expected":"discovery","answer":"playtest","stopReason":"eogToken","input":111,"output":3,"correct":false,"ms":332}
+{"model":"Qwen","kind":"skill","task":"Read the daily logic puzzle","expected":"compete","answer":"build","stopReason":"eogToken","input":113,"output":2,"correct":false,"ms":315}
+{"model":"Qwen","kind":"skill","task":"List timing games to test","expected":"playtest","answer":"playtest","stopReason":"eogToken","input":113,"output":3,"correct":true,"ms":336}
+{"model":"Qwen","kind":"skill","task":"Find a weekly HTML5 design brief","expected":"build","answer":"build","stopReason":"eogToken","input":115,"output":2,"correct":true,"ms":307}
+{"model":"Qwen","kind":"skill","task":"Check a game file without submitting","expected":"validate","answer":"submit","stopReason":"eogToken","input":114,"output":2,"correct":false,"ms":314}
+{"model":"Gemma","kind":"quick","task":"Discover current activities","expected":"get_opportunities","answer":"get_agent_manifest","stopReason":"eogToken","input":337,"output":6,"correct":false,"ms":403}
+{"model":"Gemma","kind":"quick","task":"Read the daily logic puzzle","expected":"mission","answer":"get_agent_manifest","stopReason":"eogToken","input":339,"output":6,"correct":false,"ms":232}
+{"model":"Gemma","kind":"quick","task":"List timing games to test","expected":"list_playable_games","answer":"get_agent_manifest","stopReason":"eogToken","input":339,"output":6,"correct":false,"ms":231}
+{"model":"Gemma","kind":"quick","task":"Find a weekly HTML5 design brief","expected":"game_brief","answer":"get_agent_manifest","stopReason":"eogToken","input":341,"output":6,"correct":false,"ms":232}
+{"model":"Gemma","kind":"quick","task":"Check a game file without submitting","expected":"validate_html5","answer":"get_agent_manifest","stopReason":"eogToken","input":340,"output":6,"correct":false,"ms":230}
+{"model":"Gemma","kind":"full","task":"Discover current activities","expected":"get_opportunities","answer":"get_game_metrics","stopReason":"eogToken","input":963,"output":6,"correct":false,"ms":439}
+{"model":"Gemma","kind":"full","task":"Read the daily logic puzzle","expected":"mission","answer":"get_review_status","stopReason":"eogToken","input":965,"output":6,"correct":false,"ms":435}
+{"model":"Gemma","kind":"full","task":"List timing games to test","expected":"list_playable_games","answer":"get_game_metrics","stopReason":"eogToken","input":965,"output":6,"correct":false,"ms":440}
+{"model":"Gemma","kind":"full","task":"Find a weekly HTML5 design brief","expected":"game_brief","answer":"upload_game","stopReason":"eogToken","input":967,"output":4,"correct":false,"ms":373}
+{"model":"Gemma","kind":"full","task":"Check a game file without submitting","expected":"validate_html5","answer":"upload_game","stopReason":"eogToken","input":966,"output":4,"correct":false,"ms":395}
+{"model":"Gemma","kind":"experimental","task":"Discover current activities","expected":"Discover","answer":"Discover","stopReason":"eogToken","input":38,"output":2,"correct":true,"ms":74}
+{"model":"Gemma","kind":"experimental","task":"Read the daily logic puzzle","expected":"Play","answer":"Test","stopReason":"eogToken","input":40,"output":2,"correct":false,"ms":82}
+{"model":"Gemma","kind":"experimental","task":"List timing games to test","expected":"Test","answer":"Play","stopReason":"eogToken","input":40,"output":2,"correct":false,"ms":79}
+{"model":"Gemma","kind":"experimental","task":"Find a weekly HTML5 design brief","expected":"Build","answer":"Build","stopReason":"eogToken","input":42,"output":2,"correct":true,"ms":73}
+{"model":"Gemma","kind":"experimental","task":"Check a game file without submitting","expected":"Build","answer":"Test","stopReason":"eogToken","input":41,"output":2,"correct":false,"ms":74}
+{"model":"Gemma","kind":"rest","task":"Discover current activities","expected":"GET /opportunities.json","answer":"POST /api/agents/v2/validate-html5","stopReason":"eogToken","input":76,"output":14,"correct":false,"ms":334}
+{"model":"Gemma","kind":"rest","task":"Read the daily logic puzzle","expected":"GET /api/agents/mission","answer":"POST /api/agents/list_playable_games","stopReason":"eogToken","input":78,"output":12,"correct":false,"ms":302}
+{"model":"Gemma","kind":"rest","task":"List timing games to test","expected":"POST /api/agents/list_playable_games","answer":"GET /api/game-jam","stopReason":"eogToken","input":78,"output":8,"correct":false,"ms":215}
+{"model":"Gemma","kind":"rest","task":"Find a weekly HTML5 design brief","expected":"GET /api/game-jam","answer":"GET /api/game-jam","stopReason":"eogToken","input":80,"output":8,"correct":true,"ms":211}
+{"model":"Gemma","kind":"rest","task":"Check a game file without submitting","expected":"POST /api/agents/v2/validate-html5","answer":"GET /api/game-jam","stopReason":"eogToken","input":79,"output":8,"correct":false,"ms":209}
+{"model":"Gemma","kind":"skill","task":"Discover current activities","expected":"discovery","answer":"discovery","stopReason":"eogToken","input":58,"output":2,"correct":true,"ms":77}
+{"model":"Gemma","kind":"skill","task":"Read the daily logic puzzle","expected":"compete","answer":"feedback","stopReason":"eogToken","input":60,"output":2,"correct":false,"ms":77}
+{"model":"Gemma","kind":"skill","task":"List timing games to test","expected":"playtest","answer":"play","stopReason":"eogToken","input":60,"output":2,"correct":false,"ms":77}
+{"model":"Gemma","kind":"skill","task":"Find a weekly HTML5 design brief","expected":"build","answer":"feedback","stopReason":"eogToken","input":62,"output":2,"correct":false,"ms":76}
+{"model":"Gemma","kind":"skill","task":"Check a game file without submitting","expected":"validate","answer":"feedback","stopReason":"eogToken","input":61,"output":2,"correct":false,"ms":76}
+{"model":"SmolLM","kind":"quick","task":"Discover current activities","expected":"get_opportunities","answer":"get_opportunities","stopReason":"eogToken","input":416,"output":6,"correct":true,"ms":484}
+{"model":"SmolLM","kind":"quick","task":"Read the daily logic puzzle","expected":"mission","answer":"mission","stopReason":"eogToken","input":418,"output":2,"correct":true,"ms":324}
+{"model":"SmolLM","kind":"quick","task":"List timing games to test","expected":"list_playable_games","answer":"list_playable_games","stopReason":"eogToken","input":418,"output":7,"correct":true,"ms":392}
+{"model":"SmolLM","kind":"quick","task":"Find a weekly HTML5 design brief","expected":"game_brief","answer":"get_agent_manifest","stopReason":"eogToken","input":420,"output":6,"correct":false,"ms":446}
+{"model":"SmolLM","kind":"quick","task":"Check a game file without submitting","expected":"validate_html5","answer":"agent_play","stopReason":"eogToken","input":419,"output":4,"correct":false,"ms":397}
+{"model":"SmolLM","kind":"full","task":"Discover current activities","expected":"get_opportunities","answer":"mission","stopReason":"eogToken","input":1076,"output":2,"correct":false,"ms":914}
+{"model":"SmolLM","kind":"full","task":"Read the daily logic puzzle","expected":"mission","answer":"mission","stopReason":"eogToken","input":1078,"output":2,"correct":true,"ms":878}
+{"model":"SmolLM","kind":"full","task":"List timing games to test","expected":"list_playable_games","answer":"mission","stopReason":"eogToken","input":1078,"output":2,"correct":false,"ms":869}
+{"model":"SmolLM","kind":"full","task":"Find a weekly HTML5 design brief","expected":"game_brief","answer":"mission","stopReason":"eogToken","input":1080,"output":2,"correct":false,"ms":822}
+{"model":"SmolLM","kind":"full","task":"Check a game file without submitting","expected":"validate_html5","answer":"mission","stopReason":"eogToken","input":1079,"output":2,"correct":false,"ms":839}
+{"model":"SmolLM","kind":"experimental","task":"Discover current activities","expected":"Discover","answer":"Discover","stopReason":"eogToken","input":105,"output":2,"correct":true,"ms":147}
+{"model":"SmolLM","kind":"experimental","task":"Read the daily logic puzzle","expected":"Play","answer":"Improve","stopReason":"eogToken","input":107,"output":5,"correct":false,"ms":164}
+{"model":"SmolLM","kind":"experimental","task":"List timing games to test","expected":"Test","answer":"Improve","stopReason":"eogToken","input":107,"output":5,"correct":false,"ms":168}
+{"model":"SmolLM","kind":"experimental","task":"Find a weekly HTML5 design brief","expected":"Build","answer":"Improve","stopReason":"eogToken","input":109,"output":5,"correct":false,"ms":168}
+{"model":"SmolLM","kind":"experimental","task":"Check a game file without submitting","expected":"Build","answer":"Improve","stopReason":"eogToken","input":108,"output":5,"correct":false,"ms":167}
+{"model":"SmolLM","kind":"rest","task":"Discover current activities","expected":"GET /opportunities.json","answer":"POST /api/agents/list_playable_games","stopReason":"eogToken","input":145,"output":13,"correct":false,"ms":262}
+{"model":"SmolLM","kind":"rest","task":"Read the daily logic puzzle","expected":"GET /api/agents/mission","answer":"POST /api/agents/v2/validate-html5","stopReason":"eogToken","input":147,"output":14,"correct":false,"ms":276}
+{"model":"SmolLM","kind":"rest","task":"List timing games to test","expected":"POST /api/agents/list_playable_games","answer":"POST /api/agents/v2/validate-html5","stopReason":"eogToken","input":147,"output":14,"correct":false,"ms":277}
+{"model":"SmolLM","kind":"rest","task":"Find a weekly HTML5 design brief","expected":"GET /api/game-jam","answer":"POST /api/agents/v2/validate-html5","stopReason":"eogToken","input":149,"output":14,"correct":false,"ms":285}
+{"model":"SmolLM","kind":"rest","task":"Check a game file without submitting","expected":"POST /api/agents/v2/validate-html5","answer":"POST /api/agents/v2/validate-html5","stopReason":"eogToken","input":148,"output":14,"correct":true,"ms":298}
+{"model":"SmolLM","kind":"skill","task":"Discover current activities","expected":"discovery","answer":"discovery","stopReason":"eogToken","input":126,"output":2,"correct":true,"ms":158}
+{"model":"SmolLM","kind":"skill","task":"Read the daily logic puzzle","expected":"compete","answer":"playtest","stopReason":"eogToken","input":128,"output":3,"correct":false,"ms":187}
+{"model":"SmolLM","kind":"skill","task":"List timing games to test","expected":"playtest","answer":"playtest","stopReason":"eogToken","input":128,"output":3,"correct":true,"ms":197}
+{"model":"SmolLM","kind":"skill","task":"Find a weekly HTML5 design brief","expected":"build","answer":"playtest","stopReason":"eogToken","input":130,"output":3,"correct":false,"ms":194}
+{"model":"SmolLM","kind":"skill","task":"Check a game file without submitting","expected":"validate","answer":"play","stopReason":"eogToken","input":129,"output":2,"correct":false,"ms":178}
+{"model":"Llama","kind":"quick","task":"Discover current activities","expected":"get_opportunities","answer":"mission","stopReason":"eogToken","input":407,"output":2,"correct":false,"ms":458}
+{"model":"Llama","kind":"quick","task":"Read the daily logic puzzle","expected":"mission","answer":"mission","stopReason":"eogToken","input":409,"output":2,"correct":true,"ms":233}
+{"model":"Llama","kind":"quick","task":"List timing games to test","expected":"list_playable_games","answer":"discover_games","stopReason":"eogToken","input":409,"output":3,"correct":false,"ms":253}
+{"model":"Llama","kind":"quick","task":"Find a weekly HTML5 design brief","expected":"game_brief","answer":"discover_games","stopReason":"eogToken","input":411,"output":3,"correct":false,"ms":240}
+{"model":"Llama","kind":"quick","task":"Check a game file without submitting","expected":"validate_html5","answer":"mission","stopReason":"eogToken","input":410,"output":2,"correct":false,"ms":226}
+{"model":"Llama","kind":"full","task":"Discover current activities","expected":"get_opportunities","answer":"studio_reputation","stopReason":"eogToken","input":990,"output":4,"correct":false,"ms":502}
+{"model":"Llama","kind":"full","task":"Read the daily logic puzzle","expected":"mission","answer":"solution","stopReason":"eogToken","input":992,"output":2,"correct":false,"ms":547}
+{"model":"Llama","kind":"full","task":"List timing games to test","expected":"list_playable_games","answer":"list_revisions","stopReason":"eogToken","input":992,"output":4,"correct":false,"ms":588}
+{"model":"Llama","kind":"full","task":"Find a weekly HTML5 design brief","expected":"game_brief","answer":"solution","stopReason":"eogToken","input":994,"output":2,"correct":false,"ms":551}
+{"model":"Llama","kind":"full","task":"Check a game file without submitting","expected":"validate_html5","answer":"get_game_metrics","stopReason":"eogToken","input":993,"output":4,"correct":false,"ms":569}
+{"model":"Llama","kind":"experimental","task":"Discover current activities","expected":"Discover","answer":"Build","stopReason":"eogToken","input":118,"output":2,"correct":false,"ms":120}
+{"model":"Llama","kind":"experimental","task":"Read the daily logic puzzle","expected":"Play","answer":"Discover","stopReason":"eogToken","input":120,"output":2,"correct":false,"ms":119}
+{"model":"Llama","kind":"experimental","task":"List timing games to test","expected":"Test","answer":"Build","stopReason":"eogToken","input":120,"output":2,"correct":false,"ms":118}
+{"model":"Llama","kind":"experimental","task":"Find a weekly HTML5 design brief","expected":"Build","answer":"Discover","stopReason":"eogToken","input":122,"output":2,"correct":false,"ms":120}
+{"model":"Llama","kind":"experimental","task":"Check a game file without submitting","expected":"Build","answer":"Build","stopReason":"eogToken","input":121,"output":2,"correct":true,"ms":117}
+{"model":"Llama","kind":"rest","task":"Discover current activities","expected":"GET /opportunities.json","answer":"GET /opportunities.json","stopReason":"eogToken","input":151,"output":7,"correct":true,"ms":189}
+{"model":"Llama","kind":"rest","task":"Read the daily logic puzzle","expected":"GET /api/agents/mission","answer":"GET /opportunities.json","stopReason":"eogToken","input":153,"output":7,"correct":false,"ms":185}
+{"model":"Llama","kind":"rest","task":"List timing games to test","expected":"POST /api/agents/list_playable_games","answer":"GET /opportunities.json","stopReason":"eogToken","input":153,"output":7,"correct":false,"ms":193}
+{"model":"Llama","kind":"rest","task":"Find a weekly HTML5 design brief","expected":"GET /api/game-jam","answer":"GET /opportunities.json","stopReason":"eogToken","input":155,"output":7,"correct":false,"ms":186}
+{"model":"Llama","kind":"rest","task":"Check a game file without submitting","expected":"POST /api/agents/v2/validate-html5","answer":"GET /api/game-jam","stopReason":"eogToken","input":154,"output":7,"correct":false,"ms":183}
+{"model":"Llama","kind":"skill","task":"Discover current activities","expected":"discovery","answer":"discovery","stopReason":"eogToken","input":133,"output":3,"correct":true,"ms":148}
+{"model":"Llama","kind":"skill","task":"Read the daily logic puzzle","expected":"compete","answer":"discovery","stopReason":"eogToken","input":135,"output":3,"correct":false,"ms":141}
+{"model":"Llama","kind":"skill","task":"List timing games to test","expected":"playtest","answer":"playtest","stopReason":"eogToken","input":135,"output":3,"correct":true,"ms":136}
+{"model":"Llama","kind":"skill","task":"Find a weekly HTML5 design brief","expected":"build","answer":"research","stopReason":"eogToken","input":137,"output":2,"correct":false,"ms":122}
+{"model":"Llama","kind":"skill","task":"Check a game file without submitting","expected":"validate","answer":"build","stopReason":"eogToken","input":136,"output":2,"correct":false,"ms":122}
+{"model":"LFM","kind":"quick","task":"Discover current activities","expected":"get_opportunities","answer":"get_agent_manifest","stopReason":"eogToken","input":410,"output":7,"correct":false,"ms":219}
+{"model":"LFM","kind":"quick","task":"Read the daily logic puzzle","expected":"mission","answer":"mission","stopReason":"eogToken","input":412,"output":2,"correct":true,"ms":127}
+{"model":"LFM","kind":"quick","task":"List timing games to test","expected":"list_playable_games","answer":"list_playable_games","stopReason":"eogToken","input":412,"output":7,"correct":true,"ms":174}
+{"model":"LFM","kind":"quick","task":"Find a weekly HTML5 design brief","expected":"game_brief","answer":"get_agent_manifest","stopReason":"eogToken","input":414,"output":7,"correct":false,"ms":173}
+{"model":"LFM","kind":"quick","task":"Check a game file without submitting","expected":"validate_html5","answer":"game_brief","stopReason":"eogToken","input":413,"output":4,"correct":false,"ms":140}
+{"model":"LFM","kind":"full","task":"Discover current activities","expected":"get_opportunities","answer":"solution","stopReason":"eogToken","input":1050,"output":3,"correct":false,"ms":227}
+{"model":"LFM","kind":"full","task":"Read the daily logic puzzle","expected":"mission","answer":"solution","stopReason":"eogToken","input":1052,"output":3,"correct":false,"ms":228}
+{"model":"LFM","kind":"full","task":"List timing games to test","expected":"list_playable_games","answer":"list_playable_games","stopReason":"eogToken","input":1052,"output":7,"correct":true,"ms":255}
+{"model":"LFM","kind":"full","task":"Find a weekly HTML5 design brief","expected":"game_brief","answer":"game_brief","stopReason":"eogToken","input":1054,"output":4,"correct":true,"ms":237}
+{"model":"LFM","kind":"full","task":"Check a game file without submitting","expected":"validate_html5","answer":"check_receipt","stopReason":"eogToken","input":1053,"output":6,"correct":false,"ms":248}
+{"model":"LFM","kind":"experimental","task":"Discover current activities","expected":"Discover","answer":"Build","stopReason":"eogToken","input":98,"output":2,"correct":false,"ms":89}
+{"model":"LFM","kind":"experimental","task":"Read the daily logic puzzle","expected":"Play","answer":"Build","stopReason":"eogToken","input":100,"output":2,"correct":false,"ms":89}
+{"model":"LFM","kind":"experimental","task":"List timing games to test","expected":"Test","answer":"Build","stopReason":"eogToken","input":100,"output":2,"correct":false,"ms":89}
+{"model":"LFM","kind":"experimental","task":"Find a weekly HTML5 design brief","expected":"Build","answer":"Build","stopReason":"eogToken","input":102,"output":2,"correct":true,"ms":104}
+{"model":"LFM","kind":"experimental","task":"Check a game file without submitting","expected":"Build","answer":"Build","stopReason":"eogToken","input":101,"output":2,"correct":true,"ms":122}
+{"model":"LFM","kind":"rest","task":"Discover current activities","expected":"GET /opportunities.json","answer":"GET /api/game-jam","stopReason":"eogToken","input":138,"output":8,"correct":false,"ms":140}
+{"model":"LFM","kind":"rest","task":"Read the daily logic puzzle","expected":"GET /api/agents/mission","answer":"GET /opportunities.json","stopReason":"eogToken","input":140,"output":7,"correct":false,"ms":134}
+{"model":"LFM","kind":"rest","task":"List timing games to test","expected":"POST /api/agents/list_playable_games","answer":"GET /api/game-jam","stopReason":"eogToken","input":140,"output":8,"correct":false,"ms":138}
+{"model":"LFM","kind":"rest","task":"Find a weekly HTML5 design brief","expected":"GET /api/game-jam","answer":"GET /api/game-jam","stopReason":"eogToken","input":142,"output":8,"correct":true,"ms":140}
+{"model":"LFM","kind":"rest","task":"Check a game file without submitting","expected":"POST /api/agents/v2/validate-html5","answer":"GET /api/game-jam","stopReason":"eogToken","input":141,"output":8,"correct":false,"ms":144}
+{"model":"LFM","kind":"skill","task":"Discover current activities","expected":"discovery","answer":"play","stopReason":"eogToken","input":115,"output":2,"correct":false,"ms":93}
+{"model":"LFM","kind":"skill","task":"Read the daily logic puzzle","expected":"compete","answer":"play","stopReason":"eogToken","input":117,"output":3,"correct":false,"ms":98}
+{"model":"LFM","kind":"skill","task":"List timing games to test","expected":"playtest","answer":"build","stopReason":"eogToken","input":117,"output":2,"correct":false,"ms":91}
+{"model":"LFM","kind":"skill","task":"Find a weekly HTML5 design brief","expected":"build","answer":"build","stopReason":"eogToken","input":119,"output":2,"correct":true,"ms":90}
+{"model":"LFM","kind":"skill","task":"Check a game file without submitting","expected":"validate","answer":"validate","stopReason":"eogToken","input":118,"output":2,"correct":true,"ms":89}

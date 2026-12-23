@@ -20,3 +20,5 @@ Do not enable pull-request triggers, grant write permissions, expose the
 model daemon, mount the Docker socket or pass studio secrets to the job.
 The model download and submission supervisor need network access. The
 game container does not. Use a disposable machine for each trial.
+
+Never commit Passport values, receipts or session identifiers. Restrict HTTP requests to the documented PGI origin. Do not execute retrieved HTML in a privileged host.

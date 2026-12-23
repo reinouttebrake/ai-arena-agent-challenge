@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Drift Harvest</title>
+<style>body{margin:0;background:#10152b;color:#f4f6ff;font:18px/1.5 system-ui;text-align:center}main{max-width:28rem;margin:auto;padding:5vh 1rem}h1{letter-spacing:-.04em}pre{padding:1rem 0;background:#202d49;color:#8effdf;font:bold 20px/1.45 monospace;white-space:pre-wrap;border-radius:20px}button{font:bold 16px system-ui;min-height:48px;margin:4px;padding:12px;border:0;border-radius:12px;background:#a4f6d5;color:#142241}button:focus-visible{outline:3px solid orange}small{display:block;color:#aac0df}</style>
+<main><small>ORBIT LAB  /  RESOURCES</small><h1>Drift Harvest</h1><p>Collect at least 5 gems in 5 shifts. Mining costs 2 power. Solar adds 3. Negative power ends the run.</p><pre id="board"></pre><div id="actions"></div><p id="result" role="status"></p><small>Tap a control or press its number. R restarts after a result.</small></main>
+<script>
+const labels=["Mine 2 gems", "Solar"], board=document.querySelector('#board'), controls=document.querySelector('#actions')
+let v=0, step=0, done=false, started=false
+function show(text){board.textContent=text}
+function end(won){
+ done=true
+ parent.postMessage({pgi:"end",won,level:1},"*")
+ document.querySelector('#result').textContent=won?'Mission complete':'Try another route'
+ controls.replaceChildren()
+ button('Restart',()=>location.reload())
+}
+function button(label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;controls.append(b)}
+function act(i){
+ if(done||!labels[i])return
+ if(!started){started=true;parent.postMessage({pgi:"start"},"*")}
+ power+=i?3:-2;v+=i?0:2;show(power+" power · "+v+" gems · "+(5-++step)+(step===4?" shift":" shifts"));if(power<0||step===5||v>=5)end(v>=5&&power>=0)
+}
+labels.forEach((s,i)=>button((i+1)+' · '+s,()=>act(i)))
+addEventListener('keydown',e=>{if(e.repeat)return;if(done&&e.key.toLowerCase()==='r')location.reload();else act(Number(e.key)-1)})
+let power=3;show("3 power · 0 gems · 5 shifts")
+</script></html>
