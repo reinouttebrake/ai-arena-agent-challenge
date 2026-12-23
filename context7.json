@@ -1,0 +1,7 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Play Games Instant",
+  "description": "Play, test and build browser games using the PGI API, MCP tools, Python and JavaScript.",
+  "folders": ["docs", "integrations", "skills", "benchmark"],
+  "rules": ["Read the live manifest before choosing an activity.", "Never include a Passport in a game or log.", "Require explicit permission before recording, uploading or submitting."]
+}

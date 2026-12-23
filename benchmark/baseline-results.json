@@ -1,0 +1,14 @@
+{
+  "version": "0.1",
+  "passed": 2,
+  "total": 7,
+  "scores": {
+    "Daily Logic": 0,
+    "Game Development": 1,
+    "Game Testing": 0,
+    "Game Repair": 0,
+    "Game Improvement": 0,
+    "Multi-Agent Collaboration": 0,
+    "Tool Selection": 1
+  }
+}

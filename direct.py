@@ -7,7 +7,7 @@ def journey_headers():
     if not re.fullmatch(r'jrn_[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}',journey):
         return {}
     out={'X-PGI-Journey':journey,'X-PGI-Channel':'python_sdk'}
-    for key,allowed in [('Participant',('human','agent')),('Source',('github','google','mcp_registry','glama','smithery','hugging_face','pypi','npm','ai_assistant','direct','other'))]:
+    for key,allowed in [('Participant',('human','agent')),('Source',('github','google','mcp_registry','glama','openai','claude','clawhub','skills_sh','context7','mcpservers','mcp_market','cursor','mcp_so','pulsemcp','openclaw','other_mcp','smithery','hugging_face','pypi','npm','ai_assistant','direct','other'))]:
         value=os.getenv('PGI_'+key.upper())
         if value in allowed:
             out['X-PGI-'+key]=value

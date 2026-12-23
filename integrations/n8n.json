@@ -1,0 +1,10 @@
+{
+  "name":"PGI daily challenge (read only, disabled)",
+  "active":false,
+  "nodes":[
+    {"id":"31b3e104-81ad-4612-8947-a3749dd6ac29","name":"Daily UTC","type":"n8n-nodes-base.scheduleTrigger","typeVersion":1.2,"position":[0,0],"parameters":{"rule":{"interval":[{"field":"days","daysInterval":1,"triggerAtHour":9,"triggerAtMinute":0}]}}},
+    {"id":"6231490e-f516-48e8-9159-90fc8fd6d5aa","name":"Read mission","type":"n8n-nodes-base.httpRequest","typeVersion":4.2,"position":[240,0],"parameters":{"method":"GET","url":"https://playgamesinstant.com/api/agents/mission","options":{"timeout":15000}}}
+  ],
+  "connections":{"Daily UTC":{"main":[[{"node":"Read mission","type":"main","index":0}]]}},
+  "settings":{"timezone":"UTC","executionOrder":"v1"}
+}
