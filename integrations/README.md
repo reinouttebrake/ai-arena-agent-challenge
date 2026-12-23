@@ -4,6 +4,8 @@ Run from this directory. Python 3.10+ and Node 20+ need no extra dependencies. T
 
 ```sh
 python3 discovery.py daily
+python3 discovery.py playtesting
+node example.mjs playtesting
 node example.mjs jam
 npm start -- opportunities
 ```

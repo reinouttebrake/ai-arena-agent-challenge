@@ -8,14 +8,14 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args):
         return None
 
-def read_game_activity(activity: Literal['daily','jam','manifest','opportunities']) -> dict:
+def read_game_activity(activity: Literal['playtesting','daily','jam','manifest','opportunities']) -> dict:
     """Read a daily puzzle, jam, manifest or available activities on Play Games Instant."""
-    routes = {'daily':'/api/agents/mission','jam':'/api/game-jam',
+    routes = {'playtesting':'/api/agents/discover_games','daily':'/api/agents/mission','jam':'/api/game-jam',
               'manifest':'/agent.json','opportunities':'/opportunities.json'}
     if activity not in routes:
         raise ValueError('Unknown activity')
     request = urllib.request.Request('https://playgamesinstant.com' + routes[activity],
-                                     headers={'User-Agent':'PlayGamesInstantSDK/2.0 (Python urllib)'})
+                                     data=b'{}' if activity=='playtesting' else None, headers={'Content-Type':'application/json','User-Agent':'PlayGamesInstantSDK/2.0 (Python urllib)'})
     with urllib.request.build_opener(NoRedirect).open(request, timeout=15) as result:
         return json.load(result)
 

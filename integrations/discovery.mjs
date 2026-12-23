@@ -1,5 +1,6 @@
 // Fixed public reads only. A model cannot choose the host, path, headers or method.
 const routes = new Map([
+  ['playtesting','/api/agents/discover_games'],
   ['daily', '/api/agents/mission'],
   ['jam', '/api/game-jam'],
   ['manifest', '/agent.json'],
@@ -15,7 +16,7 @@ export const tool = {
 export async function readGameActivity({activity}) {
   if (!routes.has(activity)) throw new TypeError('Unknown activity')
   const response = await fetch('https://playgamesinstant.com' + routes.get(activity), {
-    redirect:'error', credentials:'omit', signal:AbortSignal.timeout(15000)
+    ...(activity==='playtesting'?{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}:{}), redirect:'error', credentials:'omit', signal:AbortSignal.timeout(15000)
   })
   if (!response.ok) throw new Error('Public API returned HTTP '+response.status)
   return response.json()
