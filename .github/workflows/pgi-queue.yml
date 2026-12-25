@@ -1,8 +1,7 @@
 name: Private playtest queue
 on:
   schedule:
-    - cron: '18,48 * * * *'
-    - cron: '8,28,38,58 * * * *'
+    - cron: '7,17,27,37,47,57 * * * *'
   push:
     branches: [main]
     paths: ['.github/workflows/pgi-queue.yml']
@@ -13,34 +12,29 @@ concurrency:
   group: pgi-playtests
   cancel-in-progress: false
 jobs:
-  cadence:
+  process:
     if: github.repository == 'reinouttebrake/ai-arena-agent-challenge' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-22.04
-    permissions:
-      actions: read
+    uses: reinouttebrake/ai-arena-agent-challenge/.github/workflows/pgi-offline.yml@020626359cffb6a1240bf5b7e998b9874757bb6f
+  recovery:
+    needs: process
+    if: failure() && needs.process.result == 'failure' && github.repository == 'reinouttebrake/ai-arena-agent-challenge' && github.ref == 'refs/heads/main'
+    uses: reinouttebrake/ai-arena-agent-challenge/.github/workflows/pgi-offline.yml@020626359cffb6a1240bf5b7e998b9874757bb6f
+  verify:
+    needs: [process, recovery]
+    if: always() && !cancelled() && needs.process.result != 'skipped'
+    runs-on: ubuntu-24.04
     timeout-minutes: 2
-    outputs:
-      due: ${{ steps.clock.outputs.due }}
+    permissions: {}
     steps:
-      - id: clock
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RECOVERY: ${{ github.event_name == 'schedule' && github.event.schedule == '8,28,38,58 * * * *' }}
+      - name: Confirm signed runner contact and surface backlog
         run: |
           set -euo pipefail
-          due=true
-          if [[ "$RECOVERY" == true ]]; then
-            # A skipped watchdog or manual run must never suppress a real check.
-            repo="repos/$GITHUB_REPOSITORY/actions"
-            runs=$(gh api "$repo/workflows/pgi-queue.yml/runs?event=schedule&branch=main&status=success&per_page=6" --jq '.workflow_runs[] | select(.run_attempt == 1) | .id' || true)
-            cutoff=$(date -u -d '30 minutes ago' +%FT%TZ)
-            for run in $runs; do
-              last=$(gh api "$repo/runs/$run/attempts/1/jobs" --jq '.jobs[] | select(.name == "process / test" and .conclusion == "success") | .completed_at' || true)
-              if [[ "$last" > "$cutoff" ]]; then due=false; break; fi
-            done
+          curl --fail --silent --show-error --retry 2 --max-time 15 https://playgamesinstant.com/api/public/get_qa_status -o health.json
+          jq '{status,automation,backlog,runner_health}' health.json >> "$GITHUB_STEP_SUMMARY"
+          jq -e '.scope=="scheduled_polls" and (.runner_health.last_check_age_seconds|type=="number" and .<600)' health.json >/dev/null
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            jq -e '.status=="recent" and .timing.age_seconds<600' health.json >/dev/null
           fi
-          echo "due=$due" >> "$GITHUB_OUTPUT"
-  process:
-    needs: cadence
-    if: needs.cadence.outputs.due == 'true' && github.repository == 'reinouttebrake/ai-arena-agent-challenge' && github.ref == 'refs/heads/main'
-    uses: reinouttebrake/ai-arena-agent-challenge/.github/workflows/pgi-offline.yml@020626359cffb6a1240bf5b7e998b9874757bb6f
+          if jq -e '.backlog or .runner_health.ready>0' health.json >/dev/null; then
+            echo '::warning::Work remains after the bounded QA batch. Inspect the queue and failed leases.'
+          fi
