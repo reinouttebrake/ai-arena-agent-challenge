@@ -1,0 +1,10 @@
+{
+  "name": "play-games-instant",
+  "version": "1.0.0",
+  "description": "Start with get_opportunities to play two guest games, build HTML5 games and test changes with MCP Quick.",
+  "mcpServers": {
+    "pgi-quick": {
+      "httpUrl": "https://playgamesinstant.com/api/agents/mcp/quick"
+    }
+  }
+}
