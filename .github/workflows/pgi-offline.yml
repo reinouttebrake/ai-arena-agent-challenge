@@ -133,6 +133,20 @@ jobs:
            const frame=page.frames()[1]
            await frame.waitForSelector('body',{state:'attached'})
            await page.waitForTimeout(300)
+           // Isolated browser world. Game scripts cannot write its event counter.
+           const cd=await context.newCDPSession(frame).catch(()=>context.newCDPSession(page))
+           const tree=await cd.send('Page.getFrameTree')
+           const frameId=tree.frameTree.frame.url==='about:srcdoc'?tree.frameTree.frame.id:tree.frameTree.childFrames[0].frame.id
+           const worldName='pgi-input'
+           const {executionContextId:contextId}=await cd.send('Page.createIsolatedWorld',{frameId,worldName})
+           const evaluate=async expression=>(await cd.send('Runtime.evaluate',{contextId,expression,returnByValue:true})).result.value
+           await evaluate(`(()=>{
+            globalThis.received=[]
+            for(const name of ['pointerdown','keydown'])addEventListener(name,e=>{
+             if(e.isTrusted&&!e.repeat&&received.length<32)received.push(performance.timeOrigin+performance.now())
+            },true)
+           })()`)
+           const epoch=await page.evaluate(()=>performance.timeOrigin)
            const overflow=await frame.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth,...Array.from(document.querySelectorAll('canvas,button')).slice(0,100).map(e=>{const r=e.getBoundingClientRect();return Math.ceil(Math.max(-r.left,r.right-innerWidth,r.bottom-innerHeight))})))
            const shot=async n=>{const png=await page.screenshot({timeout:3000});if(process.env.QA_CAPTURE==='yes')fs.writeFileSync(digest.slice(0,12)+'-'+width+'-'+n+'.png',png,{mode:0o600});return png}
            const mark=(...args)=>page.evaluate(a=>window.record(...a),args)
@@ -227,7 +241,21 @@ jobs:
            }else{
             const steps=[80,160,320,500,700,140,130,850,400,240,900,450]
             for(let i=0;i<steps.length;i++){
-             await press(Math.round(width*(i===6?.25:i===8?.75:.5)),Math.round(height*(i===4?.9:.5)))
+             // Only fixed selectors. Prefer an actual start button, then rotate enabled controls.
+             const idle=await page.evaluate(()=>counts.starts===counts.wins+counts.losses)
+             const target=await evaluate(`(()=>{
+              const buttons=Array.from(document.querySelectorAll('button:enabled,[role="button"]')).slice(0,64)
+               .filter(b=>{const r=b.getBoundingClientRect();return r.width&&r.height&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})
+              const start=b=>/^(go|start|play|take off|try again|retry|restart|again|reset)\\b/i.test(b.textContent.trim().slice(0,25))||/^(start|play|go)$/.test(b.id)
+              const choices=buttons.filter(b=>!start(b))
+              const b=(${idle}&&buttons.find(start))||choices[${i}%choices.length]
+              if(!b)return null
+              if(${input==='keyboard'})b.focus({preventScroll:true})
+              const r=b.getBoundingClientRect()
+              return [Math.floor(r.x+r.width/2),Math.floor(r.y+r.height/2)]
+             })()`)
+             if(target)await press(...target)
+             else await press(Math.round(width*(i===6?.25:i===8?.75:.5)),Math.round(height*(i===4?.9:.5)))
              await page.waitForTimeout(steps[i])
              await observe()
              if(i===2){mid=await shot(1);await mark('sample')}
@@ -236,6 +264,13 @@ jobs:
            const after=await shot(2),metric=measure(before,mid),last=measure(before,after)
            await observe()
            const {counts,trace}=await page.evaluate(()=>({counts:window.counts,trace:window.trace}))
+           const hits=await evaluate('globalThis.received')
+           if(Array.isArray(hits)){
+            trace.push([0,'observer',1])
+            for(const t of hits)trace.push([Math.max(0,Math.round(t-epoch)),'received'])
+            const order=e=>e[1]==='received'?1:['start','win','loss','checkpoint'].includes(e[1])?2:0
+            trace.sort((a,b)=>a[0]-b[0]||order(a)-order(b))
+           }
            const frames=width===390?{initial:thumbnail(before),sample:thumbnail(mid),[loss?'after_loss':'final']:thumbnail(loss||after)}:undefined
            await context.close()
            return {width,input,actions,trace,frames,...counts,errors,blocked,overflow,colors:Math.max(metric.colors,last.colors),variation:Math.max(metric.variation,last.variation)}
@@ -334,7 +369,7 @@ jobs:
            if(result?.digest!==digestOf(fixture)||!Array.isArray(result.tests)||
              ![[320,'touch'],[390,'touch'],[1366,'keyboard'],[1024,'mouse']].every(([w,i])=>
               result.tests.some(t=>t.width===w&&t.input===i&&t.starts>=2&&t.wins&&t.losses&&t.restarts&&
-                !t.errors&&!t.blocked&&!t.overflow&&t.variation>0)))throw failure('preflight')
+                !t.errors&&!t.blocked&&!t.overflow&&t.variation>0&&t.trace.filter(e=>e[1]==='received').length===t.actions)))throw failure('preflight')
           }
           export async function dispatch(post,run=render){
            const job=await post('claim',{renderer})
