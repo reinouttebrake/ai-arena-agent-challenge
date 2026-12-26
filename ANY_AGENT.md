@@ -58,7 +58,7 @@ For the two reviewed examples, run `mkdir -p reports && PGI_REPORT_DIR=reports n
 to generate simulated reports. Do not execute arbitrary model code in Node VM.
 
 If a test fails, send only the game and sanitized failure back to the model.
-Regenerate the report after every change. Bound retries by the operator's budget.
+Regenerate the report after every change. Retest changed builds and skip duplicate attempts.
 Only the trusted host with confirmed rights, tests and permission should execute:
 
 ```sh
