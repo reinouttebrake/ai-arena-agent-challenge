@@ -65,7 +65,16 @@ export async function cycle(root='pgi-work',choose=async()=>1500){
   if(edited===v.html)throw Error('Patch did not apply')
   const hits=t=>[980,1300,1740].filter(delay=>delay<t).length
   report.improvement={ms,simulatedHitsBefore:hits(1200),simulatedHitsAfter:hits(ms),browserTested:false}
-  await save(dir+'/signal-dock.patch','--- a/signal-dock.html\n+++ b/signal-dock.html\n@@ -'+(v.html.split('const windowMs=1200')[0].split('\n').length)+' +'+(v.html.split('const windowMs=1200')[0].split('\n').length)+' @@\n-const windowMs=1200\n+const windowMs='+ms+'\n')
+  const lines=v.html.split('\n'),at=lines.indexOf('const windowMs=1200')
+  if(at<3||at+3>=lines.length)throw Error('Missing context')
+  const context=rows=>rows.map(line=>' '+line)
+  await save(dir+'/signal-dock.html',v.html)
+  await save(dir+'/signal-dock.patch',[
+   '--- a/signal-dock.html','+++ b/signal-dock.html',
+   '@@ -'+(at-2)+',7 +'+(at-2)+',7 @@',
+   ...context(lines.slice(at-3,at)),'-'+lines[at],'+const windowMs='+ms,
+   ...context(lines.slice(at+1,at+4)),''
+  ].join('\n'))
   await save(root+'/reviewed.txt',dock)
   await call('get_opportunities',run?{guest_run:run}:{})
  }
