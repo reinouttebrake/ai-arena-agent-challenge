@@ -168,7 +168,153 @@ jobs:
             else if(input==='touch')await page.touchscreen.tap(x,y)
             else await page.mouse.click(x,y)
            }
-           if(routes&&await frame.locator('#go').count()===1){
+           async function playCanvas(){
+            // Offline arcade editions. Fixed coordinate plans only, no game state access.
+            const id=['fridge','sort','ferry','boxes','bounce'].find(key=>html.includes("window.gameSlug='"+key+"'"))
+            if(!id||input==='keyboard')return false
+            const cv=frame.locator('canvas[width="800"][height="1020"]')
+            if(await cv.count()!==1)return false
+            await cv.scrollIntoViewIfNeeded()
+            const box=await cv.boundingBox()
+            if(!box||box.width<80||box.height<100)return false
+            const xy=(x,y)=>[Math.round(box.x+x*box.width/400),Math.round(box.y+y*box.height/510)]
+            const hit=(x,y)=>press(...xy(x,y))
+            const wait=ms=>page.waitForTimeout(ms)
+            const sample=async()=>{if(!mid){mid=await shot(1);await mark('sample')}}
+            const ended=()=>page.evaluate(()=>!!(window.counts.wins+window.counts.losses))
+            if(id==='fridge'){
+             for(const anchor of [22,15,13,7,5,3,0]){
+              await hit(100+anchor%5*50,125+Math.floor(anchor/5)*50)
+              if(anchor===13)await sample()
+             }
+            }else if(id==='sort'){
+             for(const [a,b] of [[94,306],[200,94],[306,200]]){
+              await hit(a,270);await hit(b,270);await sample();await wait(390)
+             }
+            }else if(id==='boxes'){
+             for(const [x,y] of [[101,307],[299,307],[101,357],[299,357],[101,407]]){
+              await hit(x,y);await sample();await wait(260)
+             }
+            }else if(id==='ferry'){
+             for(let i=0;i<10&&!await ended();i++){
+              await hit(200,190);await sample();await wait(375)
+             }
+            }else{
+             await hit(200,298);await wait(150)
+             const [x,y]=xy(25,160),[u,v]=xy(125,243)
+             await mark('point',x,y);actions++
+             if(input==='touch'){
+              const session=await context.newCDPSession(page)
+              const send=(type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
+              try{
+               await send('touchStart',[{x,y}])
+               await send('touchMove',[{x:u,y:v}])
+               await send('touchEnd',[])
+              }finally{await session.detach()}
+             }else{
+              await page.mouse.move(x,y);await page.mouse.down()
+              await page.mouse.move(u,v,{steps:4});await page.mouse.up()
+             }
+             await sample();await hit(200,480)
+            }
+            for(let i=0;i<23&&!await ended();i++)await wait(100)
+            await observe()
+            return true
+           }
+          
+           async function playWords(){
+            const deep=html.includes('<title>Deep Signal'),surf=html.includes('<title>Skiptide')
+            const bomb=html.includes('<title>Word Bomb'),heist=html.includes('<title>Word Heist')
+            if(!deep&&!surf&&!bomb&&!heist)return false
+            const pause=ms=>page.waitForTimeout(ms)
+            const sample=async()=>{if(!mid){mid=await shot(1);await mark('sample')}}
+            const hit=async el=>{
+             if(!await el.isVisible())return false
+             await el.scrollIntoViewIfNeeded({timeout:500})
+             if(input==='keyboard')await el.focus({timeout:500})
+             const b=await el.boundingBox({timeout:500})
+             if(!b)return false
+             const x=Math.floor(b.x+b.width/2),y=Math.floor(b.y+b.height/2)
+             if(x<0||x>=width||y<0||y>=height)return false
+             await press(x,y)
+             return true
+            }
+            try{
+             if(deep){
+              const c=frame.locator('#ocean'),go=frame.locator('#modal .cta')
+              if(!await c.isVisible()||!await hit(go))return false
+              await pause(120)
+              if(await hit(go)){
+               await pause(150)
+               const b=await c.boundingBox({timeout:500})
+               // Sunlit Reef. Visit both beacons, then the airlock.
+               if(input==='keyboard'){
+                const steer=async(key,ms,n)=>{
+                 await mark('button',n)
+                 actions++
+                 await page.keyboard.down(key)
+                 try{await pause(ms)}finally{await page.keyboard.up(key)}
+                }
+                await steer('ArrowUp',415,0)
+                await steer('ArrowRight',716,1)
+                await sample()
+                await steer('ArrowDown',405,2)
+                await steer('ArrowRight',1890,1)
+                await steer('ArrowDown',405,2)
+                await steer('ArrowRight',870,1)
+                await steer('ArrowUp',420,0)
+               }else if(b){
+                for(const [x,y,delay] of [[242,174,1240],[702,362,2690],[910,270,1410]]){
+                 await press(Math.floor(b.x+b.width*x/960),Math.floor(b.y+b.height*y/540))
+                 await pause(delay)
+                 await sample()
+                }
+               }
+              }
+             }else if(surf){
+              const c=frame.locator('#sea')
+              if(!await c.isVisible()||!await hit(frame.locator('#play')))return false
+              await pause(300)
+              await hit(c)
+              await pause(430)
+              await sample()
+              // Coast through the first hazards. Stop as soon as the round ends.
+              await page.waitForFunction(()=>window.counts.wins+window.counts.losses>0,null,{timeout:10000}).catch(()=>{})
+             }else{
+              const tiles=frame.locator('#grid button')
+              if(await frame.locator('#grid').count()!==1||!await hit(frame.locator('#start:enabled')))return false
+              await pause(bomb?3200:380)
+              // Only visible single-letter labels enter the bounded adjacency search.
+              // No submitted text becomes code, a key, a selector or a destination.
+              // Fixed three-letter vocabulary covers all fifty public boards in each language.
+              const duel=bomb&&await frame.locator('#lang').inputValue({timeout:400})==='nl'?'TEN OEI ITO ODE GES UNI RES':'TOE TEA ONE SEE URD TAN UMM SIP'
+              const words=new Set((bomb?duel:'TOE ETA EAN SEE ODA PIE DOB MAL ACE ACT ADD AGE AGO AID AIM AIR ALE ALL AND ANT ANY APE ARE ARM ART ASH ASK ATE BAD BAG BAN BAR BAT BED BEE BET BIG BIN BIT BOY BUD BUS BUT BUY CAN CAR CAT COT COW CRY CUT DAY DID DIE DIG DIM DOG DOT DRY DUE EAR EAT EEL EGG END ERA EYE FAR FAT FED FEE FEW FIG FIN FIR FIT FIX FLY FOR FUN GAP GAS GET GOD GOT GUM GUN GUY HAD HAS HAT HER HID HIM HIP HIS HIT HOT HOW ICE INK ION ITS JAM JAR JET JOB JOY KEY KID KIT LAB LAD LAW LAY LED LEG LET LIE LIP LOG LOT MAD MAN MAP MAT MAY MEN MET MIX MUD NET NEW NOD NOR NOT NOW NUT OAK OAR OAT ODD OFF OIL OLD ONE ORB OUR OUT OWN PAD PAN PAR PAT PAY PEN PET PIT POT PUT RAN RAT RAW RAY RED RID RIP ROD RUG RUN SAD SAT SAW SAY SEA SET SHE SIT SIX SKY SON SUN TAB TAP TAR TEA TEN THE TIE TIN TIP TON TOO TOP TRY TWO USE VAN WAR WAS WAY WEB WET WHO WHY WIN WON YES YET YOU ZOO').split(' '))
+              const near=(a,b)=>a!==b&&Math.abs(a%4-b%4)<=1&&Math.abs((a>>2)-(b>>2))<=1
+              for(let turn=0;turn<(bomb?1:3);turn++){
+               if(await tiles.count()!==16)break
+               const letters=await tiles.allTextContents()
+               if(!letters.every(s=>/^[A-Z]$/.test(s)))break
+               let path
+               find:for(let i=0;i<16;i++)for(let j=0;j<16;j++)if(near(i,j))for(let k=0;k<16;k++){
+                if(i===k||!near(j,k))continue
+                const word=letters[i]+letters[j]+letters[k]
+                if(words.delete(word)){path=[i,j,k];break find}
+               }
+               if(!path)break
+               for(const i of path)if(!await hit(tiles.nth(i)))break
+               await sample()
+               await hit(frame.locator('#submit'))
+               await pause(390)
+              }
+             }
+            }catch{if(!actions)return false}
+            await sample()
+            return true
+           }
+          
+           if(await playCanvas()||await playWords()){
+            if(!mid){mid=await shot(1);await mark('sample')}
+           }else if(routes&&await frame.locator('#go').count()===1){
             for(const moves of [routes.loss,routes.win]){
              await mark('go')
              const go=frame.locator('#go')
@@ -240,20 +386,24 @@ jobs:
             }
            }else{
             const steps=[80,160,320,500,700,140,130,850,400,240,900,450]
+            let lastReset=0
             for(let i=0;i<steps.length;i++){
              // Only fixed selectors. Prefer an actual start button, then rotate enabled controls.
-             const idle=await page.evaluate(()=>counts.starts===counts.wins+counts.losses)
+             const [idle,completed]=await page.evaluate(()=>[counts.starts===counts.wins+counts.losses,counts.wins+counts.losses])
              const target=await evaluate(`(()=>{
               const buttons=Array.from(document.querySelectorAll('button:enabled,[role="button"]')).slice(0,64)
                .filter(b=>{const r=b.getBoundingClientRect();return r.width&&r.height&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})
-              const start=b=>/^(go|start|play|take off|try again|retry|restart|again|reset)\\b/i.test(b.textContent.trim().slice(0,25))||/^(start|play|go)$/.test(b.id)
-              const choices=buttons.filter(b=>!start(b))
-              const b=(${idle}&&buttons.find(start))||choices[${i}%choices.length]
+              const label=b=>b.textContent.trim().slice(0,30)
+              const start=b=>/^(go|start|play|take off|begin|launch)\\b/i.test(label(b))||/^(start|play|go)$/.test(b.id)
+              const reset=b=>/^(try again|retry|restart|again|reset)\\b/i.test(label(b))
+              const choices=buttons.filter(b=>!start(b)&&!reset(b)&&!/^(pause|help|sound|share|menu|mute|settings)\\b/i.test(label(b)))
+              const b=(${idle}&&buttons.find(start))||(${idle&&completed>lastReset}&&buttons.find(reset))||choices[${i}%choices.length]
               if(!b)return null
               if(${input==='keyboard'})b.focus({preventScroll:true})
               const r=b.getBoundingClientRect()
               return [Math.floor(r.x+r.width/2),Math.floor(r.y+r.height/2)]
              })()`)
+             lastReset=completed
              if(target)await press(...target)
              else await press(Math.round(width*(i===6?.25:i===8?.75:.5)),Math.round(height*(i===4?.9:.5)))
              await page.waitForTimeout(steps[i])
