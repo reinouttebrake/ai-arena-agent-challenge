@@ -35,7 +35,7 @@ export async function cycle(root='pgi-work',choose=async()=>1500){
  const day=new Date().toISOString().slice(0,10),dir=root+'/'+day
  await mkdir(root,{recursive:true,mode:0o700})
  try{await mkdir(dir,{mode:0o700})}catch(e){if(e.code==='EEXIST')return 'Already attempted today';throw e}
- let hub=await call('get_opportunities'),run
+ let hub=await call('get_opportunities',{route:'guided'}),run
  const report={day,plays:[]}
  for(const game of ['echo-crossing','late-brake']){
   if(hub.next?.tool!=='agent_play'||!hub.next.arguments?.guest||hub.next.arguments.game!==game)break
