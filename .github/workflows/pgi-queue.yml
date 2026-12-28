@@ -35,8 +35,10 @@ jobs:
           set -euo pipefail
           curl --fail --silent --show-error --retry 2 --max-time 15 https://playgamesinstant.com/api/public/get_qa_status -o health.json
           jq '{status,automation,backlog,runner_health}' health.json >> "$GITHUB_STEP_SUMMARY"
+          jq -e --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" --arg event "$GITHUB_EVENT_NAME" 'any(.runner_health.recent_runs[]; (.run_id|tostring)==$run and (.run_attempt|tostring)==$attempt and .event_name==$event and (.checked|type)=="number" and (now-.checked)<600)' health.json >/dev/null
+          if [ "${{ needs.process.result }}" != success ] && [ "${{ needs.recovery.result }}" != success ]; then exit 1; fi
           jq -e '.scope=="scheduled_polls" and (.runner_health.last_check_age_seconds|type=="number" and .<600)' health.json >/dev/null
-          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ]; then
             jq -e '.status=="recent" and .timing.age_seconds<600' health.json >/dev/null
           fi
           if jq -e '.backlog or .runner_health.ready>0' health.json >/dev/null; then
