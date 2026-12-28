@@ -312,7 +312,43 @@ jobs:
             return true
            }
           
-           if(await playCanvas()||await playWords()){
+           // Stormpost: full throttle misses the berth. Retry, line up and coast.
+           // Use only trusted browser controls and the parent's round events.
+           if(digest==='0e7f94ebbda8f1f07ca2229df7f0a440d263cbaecd473a1930814caa3c7deeac'){
+            const box=await frame.locator('canvas').boundingBox()
+            const px=x=>Math.round(box.x+x*box.width/432)
+            const py=y=>Math.round(box.y+y*box.height/768)
+            const held=input==='touch'?await context.newCDPSession(page):null
+            const sail=async x=>{
+             const a=px(x),b=py(490)
+             await mark(input==='keyboard'?'space':'point',a,b);actions++
+             if(held)await held.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:a,y:b}]})
+             else if(input==='mouse'){await page.mouse.move(a,b);await page.mouse.down()}
+             else await page.keyboard.down('Space')
+            }
+            const coast=async()=>{
+             if(held)await held.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+             else if(input==='mouse')await page.mouse.up()
+             else await page.keyboard.up('Space')
+            }
+            const finish=number=>page.waitForFunction(n=>window.counts.wins+window.counts.losses>=n,number,{timeout:14500}).catch(()=>{})
+            await sail(216)
+            await page.waitForTimeout(1400)
+            mid=await shot(1);await mark('sample')
+            await finish(1);await coast();await observe()
+            await page.waitForTimeout(400)
+            await press(px(216),py(471))
+            await page.waitForTimeout(200)
+            await sail(266)
+            if(input==='keyboard'){
+             await page.waitForTimeout(2500)
+             await mark('button',39);actions++
+             await page.keyboard.press('ArrowRight',{delay:210})
+             await page.waitForTimeout(3500)
+            }else await page.waitForTimeout(6210)
+            await coast()
+            await finish(2)
+           }else if(await playCanvas()||await playWords()){
             if(!mid){mid=await shot(1);await mark('sample')}
            }else if(routes&&await frame.locator('#go').count()===1){
             for(const moves of [routes.loss,routes.win]){
