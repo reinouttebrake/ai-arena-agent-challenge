@@ -18,11 +18,11 @@ jobs:
       matrix:
         batch: ${{ fromJSON(github.event_name == 'push' && '[1,2,3,4,5]' || '[1]') }}
     if: github.repository == 'reinouttebrake/ai-arena-agent-challenge' && github.ref == 'refs/heads/main'
-    uses: reinouttebrake/ai-arena-agent-challenge/.github/workflows/pgi-offline.yml@a8b410ab8c12d6681c9969d148cc25f339ae7719
+    uses: reinouttebrake/ai-arena-agent-challenge/.github/workflows/pgi-offline.yml@2e295eb135e1741d8e3f073656dcf9453d521a7f
   recovery:
     needs: process
     if: failure() && needs.process.result == 'failure' && github.repository == 'reinouttebrake/ai-arena-agent-challenge' && github.ref == 'refs/heads/main'
-    uses: reinouttebrake/ai-arena-agent-challenge/.github/workflows/pgi-offline.yml@a8b410ab8c12d6681c9969d148cc25f339ae7719
+    uses: reinouttebrake/ai-arena-agent-challenge/.github/workflows/pgi-offline.yml@2e295eb135e1741d8e3f073656dcf9453d521a7f
   verify:
     needs: [process, recovery]
     if: always() && !cancelled() && needs.process.result != 'skipped'
