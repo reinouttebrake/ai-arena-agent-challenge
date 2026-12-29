@@ -1,0 +1,221 @@
+name: PGI QA watchdog
+on:
+  schedule:
+    - cron: '43 * * * *'
+  workflow_run:
+    workflows: ['Private playtest queue']
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pgi-watchdog.yml']
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: pgi-qa-watchdog
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    if: >-
+      github.repository == 'reinouttebrake/ai-arena-agent-challenge' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.repository.private != true &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.head_repository.full_name == github.repository &&
+         github.event.workflow_run.run_attempt == 1 &&
+         (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'push') &&
+         (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'timed_out')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Validate policy, inspect health and reconcile safely
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          # No checkout, game bytes, private receipts, artifacts or third-party actions.
+          import datetime as dt
+          import json, os, time, urllib.request, urllib.error
+          from urllib.parse import urlencode
+
+          REPO = 'reinouttebrake/ai-arena-agent-challenge'
+          API = 'https://api.github.com/repos/' + REPO + '/actions/workflows/pgi-queue.yml'
+          HEALTH = 'https://playgamesinstant.com/api/public/get_qa_status'
+          ACTIVE = ('queued', 'in_progress', 'waiting', 'pending', 'requested')
+          COOLDOWN = 3600
+          STALE = 2700
+          STUCK = 4500
+
+          def number(value):
+              return type(value) is int and value >= 0
+
+          def epoch(value):
+              t = dt.datetime.fromisoformat(value.replace('Z', '+00:00'))
+              if t.tzinfo is None:
+                  raise ValueError('missing timestamp timezone')
+              return t.timestamp()
+
+          def decide(h, history, active, now):
+              # Only public aggregate health. Unknown or invalid evidence fails closed.
+              if h.get('scope') != 'scheduled_polls' or h.get('status') not in ('recent', 'late', 'overdue', 'unseen'):
+                  raise ValueError('unknown health')
+              r = h['runner_health']
+              if not all(number(r.get(k)) for k in ('ready', 'expired', 'failed')) or type(h.get('backlog')) is not bool:
+                  raise ValueError('unknown queue state')
+              age = r['last_check_age_seconds']
+              if age is not None and not number(age):
+                  raise ValueError('unknown heartbeat age')
+              runs = sorted(history, key=lambda x: epoch(x['created_at']), reverse=True)
+              if any(x['status'] != 'completed' for x in runs) or active:
+                  live = active + [x for x in runs if x['status'] != 'completed']
+                  return 'stuck' if any(now - epoch(x['created_at']) > STUCK for x in live) else 'active'
+              if r['failed'] or r['expired']:
+                  return 'unsafe_queue'
+              if not r['ready']:
+                  return 'idle'
+              if age is not None and age < STALE:
+                  return 'fresh'
+              if any(0 <= now - epoch(x['created_at']) < COOLDOWN for x in runs if x.get('event') == 'workflow_dispatch'):
+                  return 'cooldown'
+              if any(now - epoch(x['created_at']) < STALE for x in runs):
+                  return 'recent_run'
+              if runs:
+                  latest = runs[0]
+                  if latest.get('conclusion') != 'success':
+                      # Do not retry unknown, security, cancelled, or user-stopped jobs.
+                      # A timed-out scheduled first attempt is recoverable only before
+                      # signed claims/reports/failures, with no expired/failed leases.
+                      if (latest.get('event') != 'schedule' or type(latest.get('run_attempt')) is not int or latest['run_attempt'] != 1
+                              or latest.get('conclusion') != 'timed_out'):
+                          return 'unsafe_failure'
+                      signed = r.get('recent_runs')
+                      if not isinstance(signed, list):
+                          raise ValueError('unknown signed evidence')
+                      matches = [x for x in signed if str(x.get('run_id')) == str(latest['id'])]
+                      # Require positive evidence of contact with zero work; absence
+                      # of a record is not proof that no private work was claimed.
+                      if (len(matches) != 1 or matches[0].get('event_name') != 'schedule'
+                              or type(matches[0].get('run_attempt')) is not int or matches[0]['run_attempt'] != 1
+                              or not number(matches[0].get('first_seen')) or not number(matches[0].get('checked'))
+                              or not epoch(latest['created_at']) <= matches[0]['first_seen'] <= matches[0]['checked'] <= now
+                              or any(type(matches[0].get(k)) is not int or matches[0][k] != 0
+                                     for k in ('claimed', 'reports', 'failures'))):
+                          return 'unsafe_failure'
+              return 'dispatch'
+
+          def selftest():
+              now = 1798537200
+              stamp = lambda age: dt.datetime.fromtimestamp(now-age, dt.timezone.utc).isoformat()
+              health = {'scope':'scheduled_polls','status':'overdue','backlog':True,
+                        'runner_health':{'ready':1,'failed':0,'expired':0,'last_check_age_seconds':5000,'recent_runs':[]}}
+              run = {'id':1,'event':'schedule','run_attempt':1,'status':'completed','conclusion':'success','created_at':stamp(5000)}
+              def check(expected, h=health, hist=None, active=None):
+                  result = decide(h, [run] if hist is None else hist, [] if active is None else active, now)
+                  assert result == expected, (expected, result)
+              def change(**kw):
+                  return {**health,'runner_health':{**health['runner_health'],**kw}}
+              check('dispatch')
+              check('dispatch', hist=[])
+              check('idle', change(ready=0))
+              check('fresh', change(last_check_age_seconds=30))
+              check('unsafe_queue', change(expired=1))
+              check('unsafe_queue', change(failed=1))
+              check('active', active=[{**run,'status':'queued','created_at':stamp(60)}])
+              check('stuck', active=[{**run,'status':'in_progress'}])
+              check('cooldown', hist=[{**run,'event':'workflow_dispatch','created_at':stamp(3500)}])
+              check('recent_run', hist=[{**run,'created_at':stamp(20)}])
+              check('unsafe_failure', hist=[{**run,'conclusion':'failure'}])
+              check('unsafe_failure', hist=[{**run,'conclusion':'cancelled'}])
+              timeout = {**run,'conclusion':'timed_out'}
+              check('unsafe_failure', hist=[timeout])
+              check('dispatch', change(recent_runs=[{'run_id':'1','event_name':'schedule','run_attempt':1,'first_seen':now-5000,'checked':now-5000,'claimed':0,'reports':0,'failures':0}]), [timeout])
+              check('unsafe_failure', change(recent_runs=[{'run_id':'1','event_name':'schedule','run_attempt':1,'first_seen':now-5000,'checked':now-5000,'claimed':1,'reports':0,'failures':0}]), [timeout])
+              check('unsafe_failure', hist=[{**timeout,'event':'workflow_dispatch'}])
+              for bad in ({}, change(ready='1'), change(last_check_age_seconds=-1)):
+                  try:
+                      decide(bad, [run], [], now)
+                  except (ValueError, KeyError):
+                      pass
+                  else:
+                      raise AssertionError('malformed data accepted')
+              print('19 policy cases passed')
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+
+          def request(url, token=None, body=None):
+              headers = {'Accept':'application/json','User-Agent':'pgi-qa-watchdog/1'}
+              if token:
+                  headers.update({'Accept':'application/vnd.github+json','Authorization':'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'})
+              if body is not None:
+                  headers['Content-Type'] = 'application/json'
+              req = urllib.request.Request(url, headers=headers,
+                  data=json.dumps(body).encode() if body is not None else None)
+              with urllib.request.build_opener(NoRedirect).open(req, timeout=15) as response:
+                  if body is not None:
+                      if response.status not in (200, 201, 202, 204):
+                          raise ValueError('dispatch not confirmed')
+                      return None
+                  if response.status != 200:
+                      raise ValueError('read not confirmed')
+                  data = response.read(2_000_001)
+                  if len(data) > 2_000_000:
+                      raise ValueError('response too large')
+                  return json.loads(data)
+
+          def get_runs(token, **filters):
+              result = request(API+'/runs?'+urlencode({'branch':'main','per_page':30,**filters}), token)
+              if not number(result.get('total_count')) or not isinstance(result.get('workflow_runs'),list):
+                  raise ValueError('unknown run list')
+              if filters and result['total_count'] > len(result['workflow_runs']):
+                  raise ValueError('incomplete active run list')
+              return result['workflow_runs']
+
+          def main():
+              selftest()
+              if os.environ['GITHUB_REPOSITORY'] != REPO or os.environ['GITHUB_REF'] != 'refs/heads/main':
+                  raise ValueError('untrusted repository or ref')
+              token = os.environ['GH_TOKEN']
+              if request('https://api.github.com/repos/'+REPO,token).get('private') is not False:
+                  raise ValueError('repository not public')
+              health = request(HEALTH)
+              history = get_runs(token)
+              active = [r for s in ACTIVE for r in get_runs(token,status=s)]
+              result = decide(health,history,active,time.time())
+              print('Watchdog decision:',result)
+              if health['status'] in ('late','overdue','unseen'):
+                  print('::warning::Signed first-attempt schedule is not recent; dispatch cannot restore schedule health.')
+              if result in ('stuck','unsafe_queue','unsafe_failure'):
+                  print('::warning::Manual investigation required; watchdog will not cancel runs or override unresolved failures.')
+                  return 1
+              if result != 'dispatch':
+                  return 0
+              if os.environ['GITHUB_EVENT_NAME'] == 'push':
+                  print('Installation dry run: eligible for recovery; no dispatch on push.')
+                  return 0
+              # Recheck both sources immediately before the single write. Existing
+              # queue concurrency and server leases remain the final duplicate guards.
+              health = request(HEALTH)
+              history = get_runs(token)
+              active = [r for s in ACTIVE for r in get_runs(token,status=s)]
+              if decide(health, history, active, time.time()) != 'dispatch':
+                  print('Recovery no longer eligible.')
+                  return 0
+              if request('https://api.github.com/repos/'+REPO,token).get('private') is not False:
+                  raise ValueError('repository no longer public')
+              request(API+'/dispatches',token,{'ref':'main'})
+              print('One recovery dispatch requested; not a scheduled heartbeat or test result.')
+              return 0
+
+          try:
+              raise SystemExit(main())
+          except Exception as exc:
+              # No response bodies, headers, private queue data or tokens in public logs.
+              print('::error::Watchdog could not establish a safe result ('+type(exc).__name__+'). Read back before retrying.')
+              raise SystemExit(1)
+          PY
